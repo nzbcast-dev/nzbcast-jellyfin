@@ -39,5 +39,6 @@ internal fun MediaTrack.Subtitle.toSubtitleStream(isDefault: Boolean): SubtitleS
     ).joinToString(" "),
     isDefault = isDefault,
     isForced = forced,
+    isHearingImpaired = hearingImpaired,
     isTextSubtitleStream = codec.lowercase() in TEXT_SUBTITLE_CODECS,
 )

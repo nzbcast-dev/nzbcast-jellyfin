@@ -172,6 +172,23 @@ class JellyfinEnumsTest {
     }
 
     @Test
+    fun `forwards forced and hearing-impaired flags onto SubtitleStream`() {
+        val track = MediaTrack.Subtitle(
+            index = 3,
+            codec = "ass",
+            language = "eng",
+            title = "English (SDH)",
+            forced = false,
+            hearingImpaired = true,
+        )
+        val stream = track.toSubtitleStream(isDefault = true)
+
+        assertEquals(true, stream.isDefault)
+        assertEquals(false, stream.isForced)
+        assertEquals(true, stream.isHearingImpaired)
+    }
+
+    @Test
     fun `parses Jellyfin query enums ignoring case`() {
         assertEquals(BaseItemKind.SERIES, BaseItemKind.parse("series"))
         assertNull(BaseItemKind.parse("BoxSet"))

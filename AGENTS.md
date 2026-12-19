@@ -1,0 +1,88 @@
+# NzbCast for Jellyfin
+
+The NzbCast server with Jellyfin's API, so Jellyfin apps can browse and play NzbCast. The goal is Jellyfin apps in
+general; today Swiftfin and Findroid work, and others are added as they are asked for. The README's support
+list says what works; keep it current. This is the app that gets
+installed: it has the server, it is not loaded by it.
+
+## How it uses the server
+
+- `Main.kt`: `runNzbcast { core -> jellyfinApiRoutes(core) }`. The server (`nzbcast:server`, from the nzbcast-server
+  repo) starts its web server on port 8700 with its own routes (`/stream`, `/settings`, `/logs`, `/health`), and
+  this repo adds Jellyfin's at both `/` and `/jellyfin`.
+- The Jellyfin routes reach the server only through `NzbCore` (search, playback, progress, My List) and the
+  `nzbcast.shared` models.
+- The server installs JSON content negotiation and WebSockets for the whole app; do not install them again here.
+- The app is named `server` (`applicationName`), so it installs where the server always has and starts as
+  `bin/server`: `~/nzbcast/server` and user unit `nzbcast-server` on the box, `/opt/nzbcast/server` and system
+  unit `nzbcast` with `install.sh`.
+
+### deploy
+
+- `deploy/nzbcast-server.service`: user unit, as on the TV box, where `deploy.sh` installs it.
+- `deploy/nzbcast-port80.service`: an nftables redirect from port 80 to 8700, so the browser address needs no port.
+- `install.sh` (attached to each release): installs or updates the app from the latest release's archives, as root:
+  system user `nzbcast`, `/opt/nzbcast`, `deploy/nzbcast.service`, settings in `/etc/nzbcast`, the library in
+  `/var/lib/nzbcast`, and the `nzbcast` host name with Avahi, so it is at http://nzbcast.local. It refuses a TV box
+  (user `kiosk`).
+- `uninstall.sh` (attached to each release): undoes `install.sh`, keeping settings and the library unless given
+  `--purge`.
+- `.github/workflows/release.yml`: on a `v` tag, clones nzbcast-server's main branch beside this repo (usenet-kotlin
+  resolves from Maven Central), builds, publishes multi-arch Docker images, and attaches the archives and scripts to
+  a release.
+
+## Code (`src/main/kotlin/nzbcast/jellyfin`)
+
+- `JellyfinApiRoutes.kt`: mounts every route group at both `/` and `/jellyfin`, fenced from server paths with
+  `JellyfinCors` and `SignInRequired`. A request no route answers is logged as `Jellyfin API not answered: ...`,
+  which is how the next piece to build is chosen.
+- `SystemRoutes`, `ClientRoutes`: server info, sign-in (any username signs in as the one user with the server's
+  password; refused until a password is set), and fixed/empty client endpoints.
+- `BrowseRoutes`: trending shows and movies as two libraries, search, seasons, episodes, similar titles, images.
+- `ContinueRoutes`: Resume and Next Up from the viewer's progress.
+- `UserDataRoutes`: favorites as My List, and played marks.
+- `PlaybackRoutes`, `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback to its stream.
+  One release is held per title, so the probe, playback and seeks all hit the same one.
+- `SocketRoutes`: Jellyfin's live connection, answering keep-alives only.
+- `ItemRef`: the item id scheme (below). The sealed API models (`JellyfinItem`, `MediaStream`, `UserDto`, ...) mirror
+  Jellyfin's JSON format without flattening unrelated kinds.
+
+## Item ids
+
+Ids are 32 hex digits, like Jellyfin's GUIDs, and encode the item itself, so nothing is stored: kind (2 digits),
+TMDB id (8), season (4), episode (4), then zeros. Kinds: `10` shows library, `11` movies library, `31` movie,
+`21` series, `22` season, `23` episode. Clients may send an id with a GUID's dashes; `itemRef` accepts both.
+The server and user ids are fixed (`JellyfinServer`), since there is one server and one user.
+
+## Commands
+
+```bash
+./gradlew test                          # tests
+./gradlew run                           # run locally; set the variables from the server's Settings.kt first
+./gradlew deploy -Phost=user@host       # build, then deploy.sh: copy the app to the box
+./deploy.sh user@host                   # the same without Gradle in front; restarts nzbcast-server
+git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release: archives, install.sh and uninstall.sh
+```
+
+The build needs the server checked out beside this repo as `../nzbcast-server`: `settings.gradle.kts` includes it
+as a composite build and takes `nzbcast:server` from its `:server` project. A `usenet-kotlin` checkout beside
+them is used too, when present.
+
+## Architecture decisions
+
+Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a design.
+
+## Gotchas
+
+- Swiftfin will not start playback without the user's `Configuration` (`UserConfiguration` in `UserDto`).
+- Swiftfin asks for PlaybackInfo, then opens the stream, then reopens it on every seek. `PickedStreams` keeps
+  them on one release; a fresh pick for each would race releases every time.
+- A release ffprobe cannot read is marked failed and the next one tried, a few times at most.
+- Secrets (TMDB, indexer and Usenet credentials) live in `server.env` on the box. This repo needs none.
+
+## Conventions
+
+- Commit messages are one plain sentence describing the user-visible effect. One topic per commit.
+- One top-level type per file.
+- Kotlin 2.5, JVM toolchain 17, like the server. Versions live in `gradle/libs.versions.toml` and match the
+  server's catalog.

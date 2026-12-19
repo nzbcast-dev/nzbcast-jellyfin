@@ -1,0 +1,15 @@
+[Unit]
+Description=Send port 80 to the NzbCast server on 8700, so the browser address needs no port
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# A table of its own, so other firewall rules (ufw) stay untouched. The redirect happens before filtering, which
+# then sees port 8700.
+ExecStartPre=-/usr/sbin/nft delete table inet nzbcast
+ExecStart=/usr/sbin/nft 'table inet nzbcast { chain prerouting { type nat hook prerouting priority dstnat; tcp dport 80 redirect to :8700; }; }'
+ExecStop=/usr/sbin/nft delete table inet nzbcast
+
+[Install]
+WantedBy=multi-user.target

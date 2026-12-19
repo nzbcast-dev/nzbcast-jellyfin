@@ -1,0 +1,150 @@
+package nzbcast.jellyfin
+
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondRedirect
+import io.ktor.server.routing.Route
+import nzbcast.api.NzbCore
+import nzbcast.api.Outcome
+import nzbcast.api.ProbedMedia
+import nzbcast.shared.MediaType
+import nzbcast.shared.PlayTarget
+import nzbcast.shared.ProgressReport
+
+private const val MAX_BITRATE_TEST_BYTES = 20_000_000
+private const val MAX_REJECTED_RELEASES = 5
+
+/**
+ * Playing an episode or a movie. PlaybackInfo picks a release the way the TV does and describes its tracks; the client
+ * then asks for /Videos/{id}/stream, which redirects to the release's stream with its HTTP ranges.
+ */
+internal fun Route.playbackRoutes(
+    core: NzbCore,
+    picked: PickedStreams,
+) {
+    suspend fun ApplicationCall.playbackInfo() {
+        val itemId = parameters["itemId"].orEmpty()
+        val target = itemRef(itemId)?.playTarget() ?: return respond(HttpStatusCode.NotFound)
+        suspend fun tracks(media: ProbedMedia?) = media?.let {
+            core.chooseTracks(
+                target = target,
+                media = it,
+            )
+        }
+
+        var streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
+        var media = core.probe(streamId)
+        var tracks = tracks(media)
+        // A release ffprobe cannot read, or without the audio and subtitles the settings ask for, is marked failed and
+        // the next one tried, a few times at most.
+        repeat(MAX_REJECTED_RELEASES) {
+            if (tracks != null) return@repeat
+            if (media != null) println("Stream $streamId lacks the audio or subtitle language wanted; trying another")
+            streamId = picked.replace(
+                target = target,
+                failedStreamId = streamId,
+            ) ?: return respond(HttpStatusCode.NotFound)
+            media = core.probe(streamId)
+            tracks = tracks(media)
+        }
+        val probed = media ?: return respond(HttpStatusCode.NotFound)
+        val choice = tracks ?: return respond(HttpStatusCode.NotFound)
+        respondJellyfin(
+            PlaybackInfoResponse(
+                mediaSources = listOf(
+                    probed.toMediaSource(
+                        itemId = itemId,
+                        sourceId = streamId,
+                        tracks = choice,
+                    ),
+                ),
+                playSessionId = streamId,
+            ),
+        )
+    }
+
+    suspend fun ApplicationCall.stream() {
+        // The path's last part is "stream", "stream.mkv", or "original.mkv": clients vary with container/download mode.
+        val file = parameters["file"].orEmpty().lowercase()
+        if (!file.startsWith("stream") && !file.startsWith("original")) return respond(HttpStatusCode.NotFound)
+        val target = itemRef(parameters["itemId"].orEmpty())?.playTarget() ?: return respond(HttpStatusCode.NotFound)
+        val requestedSourceId = query(JellyfinQuery.MEDIA_SOURCE_ID)
+        val heldStreamId = picked.held(target)?.streamId
+        if (requestedSourceId != null && requestedSourceId == heldStreamId) {
+            return respondRedirect(core.streamPath(requestedSourceId))
+        }
+        val token = jellyfinToken(
+            headers = request.headers,
+            query = request.queryParameters,
+        )
+        if (!core.isSignedIn(token)) return respond(HttpStatusCode.Unauthorized)
+        val streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
+        respondRedirect(core.streamPath(streamId))
+    }
+
+    suspend fun recordProgress(report: PlaybackProgressInfo) {
+        val target = itemRef(report.itemId)?.playTarget() ?: return
+        val positionTicks = report.positionTicks ?: return
+        val pick = picked.held(target) ?: return
+        val durationSeconds = core.probe(pick.streamId)?.durationSeconds ?: return
+        val [type, tmdbId] = when (target) {
+            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
+            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
+        }
+        val title = pick.title ?: (
+            core.detail(
+                type = type,
+                tmdbId = tmdbId,
+            ) as? Outcome.Ok
+        )?.value?.summary ?: return
+        core.recordProgress(
+            ProgressReport(
+                title = title,
+                target = target,
+                positionSeconds = positionTicks.toDouble() / TICKS_PER_SECOND,
+                durationSeconds = durationSeconds,
+                sourceId = pick.sourceId,
+            ),
+        )
+    }
+
+    // Clients time this download to choose a bitrate; capped so one request cannot ask for gigabytes.
+    jellyfinGet("/Playback/BitrateTest") {
+        val size = (call.query(JellyfinQuery.SIZE)?.toIntOrNull() ?: 0).coerceIn(0, MAX_BITRATE_TEST_BYTES)
+        call.respondBytes(
+            bytes = ByteArray(size),
+            contentType = ContentType.Application.OctetStream,
+        )
+    }
+    for (path in listOf("/Sessions/Playing", "/Sessions/Playing/Progress")) {
+        jellyfinPost(path) {
+            recordProgress(call.receiveJellyfin())
+            call.respond(HttpStatusCode.NoContent)
+        }
+    }
+    jellyfinPost("/Sessions/Playing/Stopped") {
+        val report = call.receiveJellyfin<PlaybackProgressInfo>()
+        recordProgress(report)
+        itemRef(report.itemId)?.playTarget()?.let { picked.forget(it) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+    jellyfinGet("/MediaSegments/{itemId}") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinDelete("/Videos/ActiveEncodings") { call.respond(HttpStatusCode.NoContent) }
+    jellyfinGet("/Items/{itemId}/PlaybackInfo") { call.playbackInfo() }
+    jellyfinPost("/Items/{itemId}/PlaybackInfo") { call.playbackInfo() }
+    jellyfinGet("/Videos/{itemId}/{file}") { call.stream() }
+    jellyfinHead("/Videos/{itemId}/{file}") { call.stream() }
+}
+
+private fun ItemRef.playTarget(): PlayTarget? = when (this) {
+    is ItemRef.Movie -> PlayTarget.Movie(tmdbId)
+    is ItemRef.Episode -> PlayTarget.Episode(
+        tmdbId = tmdbId,
+        season = season,
+        episode = episode,
+    )
+    else -> null
+}

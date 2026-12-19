@@ -1,0 +1,23 @@
+[Unit]
+Description=NzbCast server (install.sh)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nzbcast
+# Settings (with keys and passwords) in /etc/nzbcast/server.env, which the settings page rewrites and the server
+# reads itself; the library in /var/lib/nzbcast.
+Environment=XDG_CONFIG_HOME=/etc NZBCAST_DATA_DIR=/var/lib/nzbcast
+ExecStart=/opt/nzbcast/server/bin/server
+# Restarts the server if it crashes; saving settings reloads in place.
+Restart=always
+RestartSec=3
+# The server writes only its settings and its library; the rest of the system is read-only to it.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/etc/nzbcast /var/lib/nzbcast
+
+[Install]
+WantedBy=multi-user.target

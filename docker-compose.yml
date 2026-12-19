@@ -1,0 +1,11 @@
+services:
+  nzbcast:
+    image: ghcr.io/nzbcast-dev/nzbcast-jellyfin:latest
+    # Match the owner of your host config/data directories if not UID/GID 1000.
+    user: "1000:1000"
+    ports:
+      - "8700:8700"
+    volumes:
+      - ./config:/config
+      - ./data:/data
+    restart: unless-stopped

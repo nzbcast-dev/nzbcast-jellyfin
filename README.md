@@ -56,8 +56,7 @@ curl -fsSL https://github.com/nzbcast-dev/nzbcast-jellyfin/releases/latest/downl
 
 This installs Java 21, `ffmpeg`, Avahi, and `nftables`, sets up the `nzbcast` systemd service, names the machine
 `nzbcast` on your local network (override with `sudo NZBCAST_HOSTNAME=myname bash`), and forwards port 80 to 8700.
-If `ufw` is active, it opens `8700/tcp` and `5353/udp`. It refuses to run on a TV box that already has
-`/home/kiosk/nzbcast/server`.
+If `ufw` is active, it opens `8700/tcp` and `5353/udp`.
 
 Open `http://nzbcast.local/settings` in a browser on your network, set a password, then fill in your TMDB, indexer,
 and Usenet settings. Saving reloads the server in place. Then connect Swiftfin or Findroid to `http://nzbcast.local`

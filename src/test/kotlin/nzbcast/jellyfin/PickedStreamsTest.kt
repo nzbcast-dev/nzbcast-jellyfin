@@ -74,10 +74,12 @@ class PickedStreamsTest {
         assertEquals(1, core.detailCalls.size)
 
         assertEquals(detail.summary, picked.held(movie)?.title)
+        assertEquals("Release 1", picked.held(movie)?.releaseName)
         assertEquals(1, core.detailCalls.size)
 
         picked.replace(movie)
         assertEquals(detail.summary, picked.held(movie)?.title)
+        assertEquals("Release 2", picked.held(movie)?.releaseName)
         assertEquals(1, core.detailCalls.size)
     }
 

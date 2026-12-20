@@ -52,12 +52,14 @@ internal fun Route.playbackRoutes(
         }
         val probed = media ?: return respond(HttpStatusCode.NotFound)
         val choice = tracks ?: return respond(HttpStatusCode.NotFound)
+        val releaseName = picked.held(target)?.releaseName?.takeIf { it.isNotBlank() } ?: itemId
         respondJellyfin(
             PlaybackInfoResponse(
                 mediaSources = listOf(
                     probed.toMediaSource(
                         itemId = itemId,
                         sourceId = streamId,
+                        name = releaseName,
                         tracks = choice,
                     ),
                 ),

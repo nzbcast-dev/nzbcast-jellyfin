@@ -4,6 +4,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import nzbcast.shared.MediaType
+import nzbcast.shared.Ratings
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 
@@ -51,6 +52,8 @@ internal fun TitleDetail.toJellyfinItem(images: ItemImages): JellyfinItem = when
     MediaType.MOVIE -> toMovieItem(images)
     MediaType.SHOW -> toSeriesItem(images)
 }
+
+internal fun Ratings.communityRating(): Double? = imdbRating ?: tmdbPercent?.let { it / 10.0 }
 
 internal fun String.safePathPart(): String =
     replace(Regex("""[/\\:*?"<>|]"""), " ").trim().ifEmpty { "Item" }

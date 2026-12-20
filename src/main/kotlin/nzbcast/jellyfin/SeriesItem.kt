@@ -59,7 +59,7 @@ internal fun TitleDetail.toSeriesItem(images: ItemImages): SeriesItem {
     return base.copy(
         overview = overview,
         genres = genres,
-        communityRating = ratings.imdbRating,
+        communityRating = ratings.communityRating(),
         criticRating = ratings.rottenTomatoesPercent,
         childCount = seasons.count { it.number > 0 },
         backdropImageTags = listOfNotNull(

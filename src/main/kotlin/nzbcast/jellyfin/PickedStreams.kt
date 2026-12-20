@@ -20,10 +20,11 @@ private const val LOCK_STRIPES = 32
  * registered for as long as it runs, so stopping is what lets go of a pick.
  */
 class PickedStreams(private val core: NzbCore) {
-    /** A release picked for a title: stream id, source id for resuming, and cached title summary for progress. */
+    /** A release picked for a title: stream id, source id for resuming, release name, and cached summary. */
     data class Pick(
         val streamId: String,
         val sourceId: String,
+        val releaseName: String? = null,
         val title: TitleSummary? = null,
     )
 
@@ -95,6 +96,7 @@ class PickedStreams(private val core: NzbCore) {
         val pick = Pick(
             streamId = started.streamUrl.substringAfterLast("/"),
             sourceId = started.source.id,
+            releaseName = started.source.releaseName,
             title = title,
         )
         picked[request.target] = pick

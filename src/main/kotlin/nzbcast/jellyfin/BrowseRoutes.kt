@@ -418,7 +418,13 @@ internal fun List<JellyfinItem>.applyItemQuery(
                 else -> 0
             }
         }
-        ItemSortBy.COMMUNITY_RATING -> filtered.sortedBy { (it as? SeriesItem)?.communityRating ?: 0.0 }
+        ItemSortBy.COMMUNITY_RATING -> filtered.sortedBy {
+            when (it) {
+                is MovieItem -> it.communityRating ?: 0.0
+                is SeriesItem -> it.communityRating ?: 0.0
+                else -> 0.0
+            }
+        }
         ItemSortBy.PREMIERE_DATE -> filtered.sortedBy { (it as? EpisodeItem)?.premiereDate.orEmpty() }
         ItemSortBy.DATE_PLAYED,
         ItemSortBy.RANDOM,
@@ -459,6 +465,39 @@ internal suspend fun NzbCore.imageUrl(
                 tmdbId = ref.tmdbId,
             ) as? Outcome.Ok
         )?.value?.toJellyfinItem(images)
+        is ItemRef.Season -> (
+            detail(
+                type = MediaType.SHOW,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value?.let { show ->
+            show.seasons
+                .firstOrNull { it.number == ref.season }
+                ?.toJellyfinItem(
+                    show = show,
+                    images = images,
+                )
+        }
+        is ItemRef.Episode -> {
+            val show = (
+                detail(
+                    type = MediaType.SHOW,
+                    tmdbId = ref.tmdbId,
+                ) as? Outcome.Ok
+            )?.value ?: return null
+            val seasonEpisodes = (
+                episodes(
+                    tmdbId = ref.tmdbId,
+                    season = ref.season,
+                ) as? Outcome.Ok
+            )?.value ?: return null
+            seasonEpisodes
+                .firstOrNull { it.number == ref.episode }
+                ?.toJellyfinItem(
+                    show = show,
+                    images = images,
+                )
+        }
         else -> return null
     }
     return images.get(

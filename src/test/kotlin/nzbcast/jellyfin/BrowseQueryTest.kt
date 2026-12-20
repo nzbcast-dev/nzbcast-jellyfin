@@ -3,7 +3,9 @@ package nzbcast.jellyfin
 import kotlinx.coroutines.runBlocking
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.MediaType
+import nzbcast.shared.Ratings
 import nzbcast.shared.SeasonSummary
+import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,6 +129,7 @@ class BrowseQueryTest {
             id = "m1",
             name = "Zebra",
             productionYear = 2000,
+            communityRating = 8.8,
             userData = UserItemDataDto(
                 key = "m1",
                 played = true,
@@ -136,6 +139,7 @@ class BrowseQueryTest {
             id = "m2",
             name = "Alpha",
             productionYear = 2024,
+            communityRating = 7.1,
             userData = UserItemDataDto(
                 key = "m2",
                 played = false,
@@ -145,6 +149,7 @@ class BrowseQueryTest {
             id = "s1",
             name = "Beta",
             productionYear = 2020,
+            communityRating = 8.0,
             userData = UserItemDataDto(
                 key = "s1",
                 played = false,
@@ -174,6 +179,64 @@ class BrowseQueryTest {
             expected = listOf("m2", "s1", "m1"),
             actual = items.applyItemQuery(sortBy = ItemSortBy.NAME).map { it.id },
         )
+        assertEquals(
+            expected = listOf("m1", "s1", "m2"),
+            actual = items.applyItemQuery(
+                sortBy = ItemSortBy.COMMUNITY_RATING,
+                sortOrder = SortOrder.DESCENDING,
+            ).map { it.id },
+        )
+    }
+
+    @Test
+    fun `movie and series details map IMDb rating with TMDB fallback and critic rating`() {
+        val movieWithImdb = TitleDetail(
+            summary = TitleSummary(
+                tmdbId = 10,
+                type = MediaType.MOVIE,
+                name = "Alien",
+                year = 1979,
+                posterUrl = null,
+            ),
+            overview = "",
+            runtimeMinutes = 117,
+            genres = emptyList(),
+            backdropUrl = null,
+            imdbId = "tt0078748",
+            ratings = Ratings(
+                rottenTomatoesPercent = 93,
+                imdbRating = 8.5,
+                tmdbPercent = 82,
+            ),
+            similar = emptyList(),
+            seasons = emptyList(),
+        ).toMovieItem(images)
+        assertEquals(8.5, movieWithImdb.communityRating)
+        assertEquals(93, movieWithImdb.criticRating)
+
+        val movieWithTmdbOnly = TitleDetail(
+            summary = TitleSummary(
+                tmdbId = 11,
+                type = MediaType.MOVIE,
+                name = "Fallback",
+                year = 2024,
+                posterUrl = null,
+            ),
+            overview = "",
+            runtimeMinutes = 100,
+            genres = emptyList(),
+            backdropUrl = null,
+            imdbId = null,
+            ratings = Ratings(
+                rottenTomatoesPercent = null,
+                imdbRating = null,
+                tmdbPercent = 76,
+            ),
+            similar = emptyList(),
+            seasons = emptyList(),
+        ).toMovieItem(images)
+        assertEquals(7.6, movieWithTmdbOnly.communityRating)
+        assertNull(movieWithTmdbOnly.criticRating)
     }
 
     @Test

@@ -1,7 +1,9 @@
 package nzbcast.jellyfin
 
 import kotlinx.coroutines.runBlocking
+import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.MediaType
+import nzbcast.shared.SeasonSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,6 +57,68 @@ class ImageUrlTest {
             actual = imageUrl(
                 signedIn = true,
                 kind = "primary",
+            ),
+        )
+    }
+
+    @Test
+    fun `resolves season and episode images on cache miss for signed-in clients`() = runBlocking {
+        core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 5,
+            seasons = listOf(
+                SeasonSummary(
+                    number = 1,
+                    name = "Season 1",
+                    episodeCount = 1,
+                ),
+            ),
+        )
+        core.seasons[5 to 1] = listOf(
+            EpisodeSummary(
+                season = 1,
+                number = 1,
+                name = "Pilot",
+                overview = "",
+                stillUrl = "https://image.example/still-5-1-1.jpg",
+                airDate = "2024-01-01",
+                runtimeMinutes = 45,
+            ),
+        )
+        val seasonId = ItemRef.Season(
+            tmdbId = 5,
+            season = 1,
+        ).id()
+        val episodeId = ItemRef.Episode(
+            tmdbId = 5,
+            season = 1,
+            episode = 1,
+        ).id()
+
+        assertNull(
+            core.imageUrl(
+                itemId = episodeId,
+                kind = "Primary",
+                signedIn = false,
+                images = images,
+            ),
+        )
+        assertEquals(
+            expected = "https://image.example/5.jpg",
+            actual = core.imageUrl(
+                itemId = seasonId,
+                kind = "Primary",
+                signedIn = true,
+                images = images,
+            ),
+        )
+        assertEquals(
+            expected = "https://image.example/still-5-1-1.jpg",
+            actual = core.imageUrl(
+                itemId = episodeId,
+                kind = "Primary",
+                signedIn = true,
+                images = images,
             ),
         )
     }

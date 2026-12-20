@@ -42,6 +42,7 @@ internal data class MediaSourceInfo(
 internal fun ProbedMedia.toMediaSource(
     itemId: String,
     sourceId: String = itemId,
+    name: String = itemId,
     tracks: TrackChoice,
 ): MediaSourceInfo {
     val normalizedContainer = when {
@@ -51,7 +52,7 @@ internal fun ProbedMedia.toMediaSource(
     }
     return MediaSourceInfo(
         id = sourceId,
-        name = itemId,
+        name = name,
         container = normalizedContainer,
         runTimeTicks = (durationSeconds * TICKS_PER_SECOND).toLong().takeIf { it > 0 },
         mediaStreams = listOf(video.toVideoStream()) +

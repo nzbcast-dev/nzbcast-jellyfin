@@ -16,6 +16,8 @@ internal data class MovieItem(
     val productionYear: Int? = null,
     val overview: String? = null,
     val genres: List<String>? = null,
+    val communityRating: Double? = null,
+    val criticRating: Int? = null,
     val runTimeTicks: Long? = null,
     val mediaType: JellyfinMediaType = JellyfinMediaType.VIDEO,
     override val isFolder: Boolean = false,
@@ -76,6 +78,8 @@ internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
     return base.copy(
         overview = overview,
         genres = genres,
+        communityRating = ratings.communityRating(),
+        criticRating = ratings.rottenTomatoesPercent,
         runTimeTicks = runTimeTicks,
         backdropImageTags = listOfNotNull(
             images.put(

@@ -23,7 +23,7 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     val picked = PickedStreams(core)
 
     fun Route.unansweredFallback() {
-        route("{...}") {
+        route(JellyfinPath.CATCH_ALL) {
             handle {
                 if (shouldLogUnanswered(call.request.path())) {
                     println("Jellyfin API not answered: ${call.request.httpMethod.value} ${call.request.uri}")
@@ -69,5 +69,5 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     }
 
     mountJellyfin(basePath = "")
-    jellyfinRoute("/jellyfin") { mountJellyfin(basePath = "/jellyfin") }
+    jellyfinRoute(JellyfinPath.JELLYFIN_PREFIX) { mountJellyfin(basePath = JellyfinPath.JELLYFIN_PREFIX) }
 }

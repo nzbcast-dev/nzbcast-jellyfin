@@ -11,12 +11,14 @@ import nzbcast.shared.TitleSummary
 internal const val TICKS_PER_MINUTE = 600_000_000L
 internal const val POSTER_ASPECT_RATIO = 2.0 / 3.0
 internal const val TICKS_PER_SECOND = 10_000_000L
-internal const val DEFAULT_CONTAINER = "mkv"
+internal const val DEFAULT_CONTAINER = MediaContainer.MKV
+internal const val TYPE_DISCRIMINATOR = "Type"
+private const val FALLBACK_PATH_PART = "Item"
 
 /** A library item as Jellyfin describes one: a view, movie, series, season or episode. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@JsonClassDiscriminator("Type")
+@JsonClassDiscriminator(TYPE_DISCRIMINATOR)
 internal sealed interface JellyfinItem {
     val id: String
     val name: String
@@ -57,7 +59,7 @@ internal fun TitleDetail.toJellyfinItem(images: ItemImages): JellyfinItem = when
 internal fun Ratings.communityRating(): Double? = imdbRating ?: tmdbPercent?.let { it / 10.0 }
 
 internal fun String.safePathPart(): String =
-    replace(Regex("""[/\\:*?"<>|]"""), " ").trim().ifEmpty { "Item" }
+    replace(Regex("""[/\\:*?"<>|]"""), " ").trim().ifEmpty { FALLBACK_PATH_PART }
 
 /** Set on playable items so clients offer playback; PlaybackInfo describes the real file once one is picked. */
 internal fun placeholderSource(
@@ -72,6 +74,9 @@ internal fun placeholderSource(
     runTimeTicks = runTimeTicks,
     mediaStreams = emptyList(),
     defaultAudioStreamIndex = null,
-    directStreamUrl = "/Videos/$id/stream.mkv?static=true",
+    directStreamUrl = JellyfinPath.directStreamUrl(
+        itemId = id,
+        container = DEFAULT_CONTAINER,
+    ),
     path = path,
 )

@@ -46,8 +46,8 @@ internal fun ProbedMedia.toMediaSource(
     tracks: TrackChoice,
 ): MediaSourceInfo {
     val normalizedContainer = when {
-        "matroska" in container -> "mkv"
-        "mp4" in container -> "mp4"
+        MediaContainer.MATROSKA in container -> MediaContainer.MKV
+        MediaContainer.MP4 in container -> MediaContainer.MP4
         else -> container.substringBefore(',')
     }
     return MediaSourceInfo(
@@ -61,7 +61,10 @@ internal fun ProbedMedia.toMediaSource(
         defaultAudioStreamIndex = tracks.audioIndex,
         // Jellyfin's -1 starts with subtitles off.
         defaultSubtitleStreamIndex = tracks.subtitleIndex ?: -1,
-        directStreamUrl = "/Videos/$itemId/stream.$normalizedContainer?static=true",
+        directStreamUrl = JellyfinPath.directStreamUrl(
+            itemId = itemId,
+            container = normalizedContainer,
+        ),
         size = sizeBytes,
         bitrate = bitRate,
     )

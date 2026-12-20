@@ -85,7 +85,7 @@ internal fun Route.userDataRoutes(
 
     /** Makes [change] to the item, then answers with all its marks, the ones the change left alone included. */
     suspend fun ApplicationCall.respondMarks(change: suspend (ItemRef) -> Boolean) {
-        val ref = itemRef(parameters["itemId"].orEmpty()) ?: return respond(HttpStatusCode.NotFound)
+        val ref = itemRef(parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()) ?: return respond(HttpStatusCode.NotFound)
         if (!change(ref)) return respond(HttpStatusCode.ServiceUnavailable)
         val marks = core.userData(
             ref = ref,
@@ -132,7 +132,7 @@ internal fun Route.userDataRoutes(
     }
     for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
         jellyfinGet(path) {
-            val ref = itemRef(call.parameters["itemId"].orEmpty())
+            val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
             val marks = core.userData(
                 ref = ref,

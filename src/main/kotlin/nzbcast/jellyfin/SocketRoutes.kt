@@ -6,24 +6,28 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import java.util.UUID
 
+private const val MESSAGE_FORCE_KEEP_ALIVE = "ForceKeepAlive"
+private const val MESSAGE_KEEP_ALIVE = "KeepAlive"
+private const val KEEP_ALIVE_INTERVAL_SECONDS = "60"
+
 /**
  * Jellyfin's live connection, which clients keep open for remote control. Only keep-alives are answered: the server
  * tells the client to ping every 60 seconds and answers each ping.
  */
 internal fun Route.socketRoutes() {
-    jellyfinRoute("/socket") {
+    jellyfinRoute(JellyfinPath.SOCKET) {
         webSocket {
             send(
                 Frame.Text(
                     message(
-                        type = "ForceKeepAlive",
-                        data = "60",
+                        type = MESSAGE_FORCE_KEEP_ALIVE,
+                        data = KEEP_ALIVE_INTERVAL_SECONDS,
                     ),
                 ),
             )
             for (frame in incoming) {
-                if (frame is Frame.Text && "\"KeepAlive\"" in frame.readText()) {
-                    send(Frame.Text(message(type = "KeepAlive")))
+                if (frame is Frame.Text && "\"$MESSAGE_KEEP_ALIVE\"" in frame.readText()) {
+                    send(Frame.Text(message(type = MESSAGE_KEEP_ALIVE)))
                 }
             }
         }

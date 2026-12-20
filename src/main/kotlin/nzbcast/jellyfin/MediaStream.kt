@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@JsonClassDiscriminator("Type")
+@JsonClassDiscriminator(TYPE_DISCRIMINATOR)
 internal sealed interface MediaStream {
     val index: Int
     val codec: String

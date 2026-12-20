@@ -6,11 +6,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 
+private const val QUICK_CONNECT_DISABLED = "false"
+
 /**
  * Calls clients make on start or while browsing that NzbCast has nothing behind: answered empty so clients carry on.
  */
 internal fun Route.clientRoutes() {
-    for (prefix in listOf("", "/Users/{userId}")) {
+    for (prefix in listOf("", JellyfinPath.USERS_PREFIX)) {
         jellyfinGet("$prefix/Views") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
         jellyfinGet("$prefix/Items/{itemId}/LocalTrailers") { call.respondJellyfin(emptyList<JellyfinItem>()) }
         jellyfinGet("$prefix/Items/{itemId}/SpecialFeatures") { call.respondJellyfin(emptyList<JellyfinItem>()) }
@@ -46,12 +48,12 @@ internal fun Route.clientRoutes() {
             contentType = ContentType.Text.CSS,
         )
     }
-    jellyfinGet("/QuickConnect/Enabled") { call.respondText("false") }
+    jellyfinGet("/QuickConnect/Enabled") { call.respondText(QUICK_CONNECT_DISABLED) }
     jellyfinPost("/Sessions/Capabilities") { call.respond(HttpStatusCode.NoContent) }
     jellyfinPost("/Sessions/Capabilities/Full") { call.respond(HttpStatusCode.NoContent) }
     jellyfinPost("/ClientLog/Document") { call.respond(HttpStatusCode.NoContent) }
-    jellyfinGet("/DisplayPreferences/{id}") {
-        call.respondJellyfin(DisplayPreferences(id = call.parameters["id"].orEmpty()))
+    jellyfinGet(JellyfinPath.DISPLAY_PREFERENCES) {
+        call.respondJellyfin(DisplayPreferences(id = call.parameters[JellyfinPath.PARAM_ID].orEmpty()))
     }
-    jellyfinPost("/DisplayPreferences/{id}") { call.respond(HttpStatusCode.NoContent) }
+    jellyfinPost(JellyfinPath.DISPLAY_PREFERENCES) { call.respond(HttpStatusCode.NoContent) }
 }

@@ -13,6 +13,8 @@ import io.ktor.server.routing.RouteSelectorEvaluation
 import io.ktor.server.routing.RoutingResolveContext
 import io.ktor.server.routing.options
 
+private const val PLUGIN_NAME = "JellyfinCors"
+private const val ALLOW_ALL_ORIGINS = "*"
 private const val ALLOWED_METHODS = "GET, POST, DELETE, HEAD, OPTIONS"
 
 private val ALLOWED_HEADERS = listOf(
@@ -27,7 +29,7 @@ private val SERVER_PATHS = setOf("/", "/health", "/settings", "/signin", "/logs"
 
 internal fun isServerPath(path: String): Boolean {
     val normalized = path.lowercase()
-    return normalized in SERVER_PATHS || normalized.startsWith("/stream/")
+    return normalized in SERVER_PATHS || normalized.startsWith(JellyfinPath.STREAM_PREFIX)
 }
 
 /**
@@ -36,12 +38,12 @@ internal fun isServerPath(path: String): Boolean {
 internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
     val cors = createChild(JellyfinCorsSelector)
     cors.install(
-        createRouteScopedPlugin("JellyfinCors") {
+        createRouteScopedPlugin(PLUGIN_NAME) {
             onCall { call ->
                 if (isServerPath(call.request.path())) return@onCall
                 call.response.header(
                     name = HttpHeaders.AccessControlAllowOrigin,
-                    value = "*",
+                    value = ALLOW_ALL_ORIGINS,
                 )
                 call.response.header(
                     name = HttpHeaders.AccessControlAllowMethods,
@@ -54,7 +56,7 @@ internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
             }
         },
     )
-    cors.options("{...}") {
+    cors.options(JellyfinPath.CATCH_ALL) {
         if (isServerPath(call.request.path())) return@options call.respond(HttpStatusCode.MethodNotAllowed)
         call.respond(HttpStatusCode.NoContent)
     }

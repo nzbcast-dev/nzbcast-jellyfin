@@ -8,6 +8,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
 
+private const val DEFAULT_DEVICE_ID = "nzbcast"
+
 /**
  * Finding the server, inspecting sessions and signing in. Any name signs in as the one user, with the server's
  * password. Until the password is set on the server's settings page, signing in is refused.
@@ -64,4 +66,4 @@ private fun ApplicationCall.deviceId(): String =
             )
         }
         ?.ifEmpty { null }
-        ?: "nzbcast"
+        ?: DEFAULT_DEVICE_ID

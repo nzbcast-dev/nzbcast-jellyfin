@@ -106,8 +106,8 @@ internal fun Route.browseRoutes(
     }
 
     suspend fun ApplicationCall.respondImage() {
-        val itemId = parameters["itemId"].orEmpty()
-        val kind = parameters["kind"].orEmpty()
+        val itemId = parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()
+        val kind = parameters[JellyfinPath.PARAM_KIND].orEmpty()
         val token = jellyfinToken(
             headers = request.headers,
             query = request.queryParameters,
@@ -122,7 +122,7 @@ internal fun Route.browseRoutes(
         respondRedirect(url.sizedFor(width))
     }
 
-    for (prefix in listOf("", "/Users/{userId}")) {
+    for (prefix in listOf("", JellyfinPath.USERS_PREFIX)) {
         jellyfinGet("$prefix/Items") {
             val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
             val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
@@ -134,7 +134,8 @@ internal fun Route.browseRoutes(
             val ids = call.queryValues(JellyfinQuery.IDS)
             val filters = call.queryValues(JellyfinQuery.FILTERS).mapNotNull(ItemFilter::parse).toSet()
             val isPlayed = call.query(JellyfinQuery.IS_PLAYED)?.toBooleanStrictOrNull()
-            val favorites = call.query(JellyfinQuery.IS_FAVORITE) == "true" || ItemFilter.IS_FAVORITE in filters
+            val favorites = call.query(JellyfinQuery.IS_FAVORITE)?.toBooleanStrictOrNull() == true ||
+                ItemFilter.IS_FAVORITE in filters
             val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
             val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
             val genreScope = genreScopeOf(
@@ -239,7 +240,7 @@ internal fun Route.browseRoutes(
             call.respondJellyfin(latest.take(call.limit() ?: 16).withFavorites())
         }
         jellyfinGet("$prefix/Items/{itemId}") {
-            val item: JellyfinItem = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
+            val item: JellyfinItem = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())) {
                 null -> return@jellyfinGet call.respond(HttpStatusCode.NotFound)
                 ItemRef.ShowsView -> showsView()
                 ItemRef.MoviesView -> moviesView()
@@ -257,7 +258,7 @@ internal fun Route.browseRoutes(
             call.respondJellyfin<JellyfinItem>(item)
         }
         jellyfinGet("$prefix/Items/{itemId}/Ancestors") {
-            val ref = itemRef(call.parameters["itemId"].orEmpty())
+            val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
             val chain = core.ancestors(
                 ref = ref,
@@ -284,7 +285,7 @@ internal fun Route.browseRoutes(
         call.respondJellyfin(genres.page(call))
     }
     jellyfinGet("/Genres/{name}") {
-        val name = call.parameters["name"].orEmpty()
+        val name = call.parameters[JellyfinPath.PARAM_NAME].orEmpty()
         val genre = core.genres().orEmpty()
             .firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
@@ -303,13 +304,13 @@ internal fun Route.browseRoutes(
         call.respondJellyfin(SearchHintResult(hints.take(limit)))
     }
     jellyfinGet("/Shows/{seriesId}/Seasons") {
-        val series = itemRef(call.parameters["seriesId"].orEmpty()) as? ItemRef.Series
+        val series = itemRef(call.parameters[JellyfinPath.PARAM_SERIES_ID].orEmpty()) as? ItemRef.Series
             ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
         call.respondJellyfin(JellyfinItemPage(call.seasons(series.tmdbId) ?: return@jellyfinGet))
     }
     // Swiftfin puts the season's id where the show's goes; either names the show.
     jellyfinGet("/Shows/{seriesId}/Episodes") {
-        val tmdbId = when (val ref = itemRef(call.parameters["seriesId"].orEmpty())) {
+        val tmdbId = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_SERIES_ID].orEmpty())) {
             is ItemRef.Series -> ref.tmdbId
             is ItemRef.Season -> ref.tmdbId
             else -> return@jellyfinGet call.respond(HttpStatusCode.NotFound)
@@ -335,7 +336,7 @@ internal fun Route.browseRoutes(
     // TMDB's recommendations, of the same kind as the title.
     for (path in listOf("/Items/{itemId}/Similar", "/Shows/{itemId}/Similar", "/Movies/{itemId}/Similar")) {
         jellyfinGet(path) {
-            val similar = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
+            val similar = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())) {
                 is ItemRef.Series -> (call.show(ref.tmdbId) ?: return@jellyfinGet).similar
                     .filter { it.type == MediaType.SHOW }
                     .map { it.toJellyfinItem(images) }

@@ -26,7 +26,7 @@ internal fun Route.playbackRoutes(
     picked: PickedStreams,
 ) {
     suspend fun ApplicationCall.playbackInfo() {
-        val itemId = parameters["itemId"].orEmpty()
+        val itemId = parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()
         val target = itemRef(itemId)?.playTarget() ?: return respond(HttpStatusCode.NotFound)
         suspend fun tracks(media: ProbedMedia?) = media?.let {
             core.chooseTracks(
@@ -70,9 +70,15 @@ internal fun Route.playbackRoutes(
 
     suspend fun ApplicationCall.stream() {
         // The path's last part is "stream", "stream.mkv", or "original.mkv": clients vary with container/download mode.
-        val file = parameters["file"].orEmpty().lowercase()
-        if (!file.startsWith("stream") && !file.startsWith("original")) return respond(HttpStatusCode.NotFound)
-        val target = itemRef(parameters["itemId"].orEmpty())?.playTarget() ?: return respond(HttpStatusCode.NotFound)
+        val file = parameters[JellyfinPath.PARAM_FILE].orEmpty().lowercase()
+        if (
+            !file.startsWith(JellyfinPath.STREAM_FILE_PREFIX) &&
+            !file.startsWith(JellyfinPath.ORIGINAL_FILE_PREFIX)
+        ) {
+            return respond(HttpStatusCode.NotFound)
+        }
+        val target = itemRef(parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())?.playTarget()
+            ?: return respond(HttpStatusCode.NotFound)
         val requestedSourceId = query(JellyfinQuery.MEDIA_SOURCE_ID)
         val heldStreamId = picked.held(target)?.streamId
         if (requestedSourceId != null && requestedSourceId == heldStreamId) {
@@ -135,10 +141,10 @@ internal fun Route.playbackRoutes(
     }
     jellyfinGet("/MediaSegments/{itemId}") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinDelete("/Videos/ActiveEncodings") { call.respond(HttpStatusCode.NoContent) }
-    jellyfinGet("/Items/{itemId}/PlaybackInfo") { call.playbackInfo() }
-    jellyfinPost("/Items/{itemId}/PlaybackInfo") { call.playbackInfo() }
-    jellyfinGet("/Videos/{itemId}/{file}") { call.stream() }
-    jellyfinHead("/Videos/{itemId}/{file}") { call.stream() }
+    jellyfinGet(JellyfinPath.PLAYBACK_INFO) { call.playbackInfo() }
+    jellyfinPost(JellyfinPath.PLAYBACK_INFO) { call.playbackInfo() }
+    jellyfinGet(JellyfinPath.VIDEO_STREAM) { call.stream() }
+    jellyfinHead(JellyfinPath.VIDEO_STREAM) { call.stream() }
 }
 
 private fun ItemRef.playTarget(): PlayTarget? = when (this) {

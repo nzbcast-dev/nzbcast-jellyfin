@@ -4,6 +4,8 @@ import io.ktor.server.routing.Route
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import nzbcast.jellyfin.http.JellyfinPath
+import nzbcast.jellyfin.http.jellyfinRoute
 import java.util.UUID
 
 private const val MESSAGE_FORCE_KEEP_ALIVE = "ForceKeepAlive"

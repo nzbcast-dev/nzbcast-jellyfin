@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 /** Shared route prefixes, path parameter names, and repeated URL templates for Jellyfin routes. */
 internal object JellyfinPath {

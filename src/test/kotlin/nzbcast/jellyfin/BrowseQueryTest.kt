@@ -1,6 +1,7 @@
 package nzbcast.jellyfin
 
 import kotlinx.coroutines.runBlocking
+import nzbcast.jellyfin.http.JellyfinJson
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType

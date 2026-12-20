@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 import io.ktor.http.ContentType
 import io.ktor.server.application.ApplicationCall

@@ -2,6 +2,8 @@ package nzbcast.jellyfin
 
 import io.ktor.server.application.ApplicationCall
 import kotlinx.serialization.Serializable
+import nzbcast.jellyfin.http.limit
+import nzbcast.jellyfin.http.startIndex
 
 @Serializable
 internal data class JellyfinItemPage(

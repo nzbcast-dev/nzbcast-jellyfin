@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 /** Query parameter names used by Jellyfin endpoints. */
 internal object JellyfinQuery {

@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 /** Authentication header and field names used by Jellyfin clients. */
 internal object JellyfinHeader {

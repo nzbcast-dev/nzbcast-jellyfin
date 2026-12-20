@@ -6,6 +6,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
+import nzbcast.jellyfin.http.JellyfinQuery
+import nzbcast.jellyfin.http.jellyfinGet
+import nzbcast.jellyfin.http.limit
+import nzbcast.jellyfin.http.queryValues
+import nzbcast.jellyfin.http.respondJellyfin
+import nzbcast.jellyfin.http.startIndex
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
 

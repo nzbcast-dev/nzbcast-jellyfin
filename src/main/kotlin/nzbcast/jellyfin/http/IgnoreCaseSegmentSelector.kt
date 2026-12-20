@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 import io.ktor.http.HttpMethod
 import io.ktor.server.routing.HttpMethodRouteSelector

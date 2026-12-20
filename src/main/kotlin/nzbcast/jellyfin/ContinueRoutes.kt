@@ -7,6 +7,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.api.Outcome
+import nzbcast.jellyfin.http.JellyfinQuery
+import nzbcast.jellyfin.http.jellyfinGet
+import nzbcast.jellyfin.http.limit
+import nzbcast.jellyfin.http.query
+import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 

@@ -1,7 +1,9 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 import io.ktor.http.headersOf
 import io.ktor.http.parametersOf
+import nzbcast.jellyfin.FakeCore
+import nzbcast.jellyfin.shouldLogUnanswered
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

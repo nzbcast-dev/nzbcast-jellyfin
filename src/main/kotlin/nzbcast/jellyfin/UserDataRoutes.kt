@@ -6,6 +6,12 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import nzbcast.api.Outcome
+import nzbcast.jellyfin.http.JellyfinPath
+import nzbcast.jellyfin.http.jellyfinDelete
+import nzbcast.jellyfin.http.jellyfinGet
+import nzbcast.jellyfin.http.jellyfinPost
+import nzbcast.jellyfin.http.receiveJellyfin
+import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.SeriesWatchedChange

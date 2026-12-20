@@ -3,6 +3,7 @@ package nzbcast.jellyfin
 import kotlinx.serialization.Serializable
 import nzbcast.api.ProbedMedia
 import nzbcast.api.TrackChoice
+import nzbcast.jellyfin.http.JellyfinPath
 
 /** The release picked for an item, offered for direct play only: the server never transcodes for Jellyfin apps. */
 @Serializable

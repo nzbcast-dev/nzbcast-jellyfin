@@ -3,6 +3,7 @@ package nzbcast.jellyfin
 import nzbcast.api.MediaTrack
 import nzbcast.api.ProbedMedia
 import nzbcast.api.TrackChoice
+import nzbcast.jellyfin.http.JellyfinJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

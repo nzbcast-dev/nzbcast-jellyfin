@@ -3,6 +3,7 @@ package nzbcast.jellyfin
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
+import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.shared.MediaType
 import nzbcast.shared.Ratings
 import nzbcast.shared.TitleDetail

@@ -1,8 +1,9 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.engine.defaultExceptionStatusCode
 import io.ktor.server.plugins.BadRequestException
+import nzbcast.jellyfin.AuthenticateUserByName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

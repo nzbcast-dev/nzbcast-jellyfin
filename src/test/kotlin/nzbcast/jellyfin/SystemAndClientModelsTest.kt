@@ -1,5 +1,6 @@
 package nzbcast.jellyfin
 
+import nzbcast.jellyfin.http.JellyfinJson
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

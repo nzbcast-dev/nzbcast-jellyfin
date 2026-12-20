@@ -1,4 +1,4 @@
-package nzbcast.jellyfin
+package nzbcast.jellyfin.http
 
 import io.ktor.server.routing.PathSegmentParameterRouteSelector
 import kotlin.test.Test

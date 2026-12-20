@@ -7,6 +7,12 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
+import nzbcast.jellyfin.http.JellyfinHeader
+import nzbcast.jellyfin.http.jellyfinGet
+import nzbcast.jellyfin.http.jellyfinPost
+import nzbcast.jellyfin.http.mediaBrowserField
+import nzbcast.jellyfin.http.receiveJellyfin
+import nzbcast.jellyfin.http.respondJellyfin
 
 private const val DEFAULT_DEVICE_ID = "nzbcast"
 

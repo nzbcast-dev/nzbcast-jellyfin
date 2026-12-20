@@ -5,6 +5,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
+import nzbcast.jellyfin.http.JellyfinPath
+import nzbcast.jellyfin.http.jellyfinGet
+import nzbcast.jellyfin.http.jellyfinPost
+import nzbcast.jellyfin.http.respondJellyfin
 
 private const val QUICK_CONNECT_DISABLED = "false"
 

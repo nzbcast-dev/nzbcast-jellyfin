@@ -8,6 +8,11 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
 import nzbcast.api.NzbCore
+import nzbcast.jellyfin.http.JellyfinPath
+import nzbcast.jellyfin.http.isServerPath
+import nzbcast.jellyfin.http.jellyfinCors
+import nzbcast.jellyfin.http.jellyfinRoute
+import nzbcast.jellyfin.http.signInRequired
 
 private val IGNORED_UNANSWERED_PATHS = setOf("/favicon.ico", "/robots.txt")
 

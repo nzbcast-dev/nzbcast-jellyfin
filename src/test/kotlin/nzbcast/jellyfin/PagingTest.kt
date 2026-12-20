@@ -1,5 +1,6 @@
 package nzbcast.jellyfin
 
+import nzbcast.jellyfin.http.toCountOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

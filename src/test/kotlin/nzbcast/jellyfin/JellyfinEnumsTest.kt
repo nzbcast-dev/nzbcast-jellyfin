@@ -117,14 +117,14 @@ class JellyfinEnumsTest {
             probed.toMediaSource(
                 itemId = "item-1",
                 sourceId = "stream-1",
-                name = "Show.S01E01.1080p.WEB-NTb",
+                name = "Show.S01E01.1080p.WEB-TeamAlpha",
                 tracks = TrackChoice(
                     audioIndex = 1,
                     subtitleIndex = 2,
                 ),
             ),
         )
-        assertTrue(""""Name":"Show.S01E01.1080p.WEB-NTb"""" in sourceJson, sourceJson)
+        assertTrue(""""Name":"Show.S01E01.1080p.WEB-TeamAlpha"""" in sourceJson, sourceJson)
         assertTrue(
             actual = """"Id":"stream-1"""" in sourceJson,
             message = sourceJson,

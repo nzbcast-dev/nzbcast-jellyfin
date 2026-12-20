@@ -85,5 +85,9 @@ Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a desi
 
 - Commit messages are one plain sentence describing the user-visible effect. One topic per commit.
 - One top-level type per file.
+- No magic strings: encode fixed protocol values, route paths, query/path parameter names, and container tokens as
+  constants or enums.
+- Never allude to piracy in code, comments, docs, or tests, and avoid proper titles of copyrighted works or real
+  release group names (use generic placeholders like `Sample Show`, `Sample Movie`, `GroupA`).
 - Kotlin 2.5, JVM toolchain 17, like the server. Versions live in `gradle/libs.versions.toml` and match the
   server's catalog.

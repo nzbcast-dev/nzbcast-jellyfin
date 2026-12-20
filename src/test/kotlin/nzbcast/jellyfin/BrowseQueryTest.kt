@@ -195,15 +195,15 @@ class BrowseQueryTest {
             summary = TitleSummary(
                 tmdbId = 10,
                 type = MediaType.MOVIE,
-                name = "Alien",
-                year = 1979,
+                name = "Sample Movie",
+                year = 2020,
                 posterUrl = null,
             ),
             overview = "",
             runtimeMinutes = 117,
             genres = emptyList(),
             backdropUrl = null,
-            imdbId = "tt0078748",
+            imdbId = "tt0000100",
             ratings = Ratings(
                 rottenTomatoesPercent = 93,
                 imdbRating = 8.5,
@@ -245,22 +245,22 @@ class BrowseQueryTest {
         val movieHint = TitleSummary(
             tmdbId = 10,
             type = MediaType.MOVIE,
-            name = "Alien",
-            year = 1979,
-            posterUrl = "https://image.example/alien.jpg",
+            name = "Sample Movie",
+            year = 2020,
+            posterUrl = "https://image.example/movie.jpg",
         ).toSearchHint(images)
         val showHint = TitleSummary(
             tmdbId = 20,
             type = MediaType.SHOW,
-            name = "Severance",
+            name = "Sample Show",
             year = 2022,
-            posterUrl = "https://image.example/severance.jpg",
+            posterUrl = "https://image.example/show.jpg",
         ).toSearchHint(images)
 
         assertEquals(BaseItemKind.MOVIE, movieHint.type)
         assertFalse(movieHint.isFolder)
         assertEquals(
-            expected = "https://image.example/alien.jpg",
+            expected = "https://image.example/movie.jpg",
             actual = images.get(
                 itemId = movieHint.id,
                 kind = ImageType.PRIMARY,

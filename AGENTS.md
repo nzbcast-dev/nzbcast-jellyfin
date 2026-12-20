@@ -38,7 +38,8 @@ installed: it has the server, it is not loaded by it.
   which is how the next piece to build is chosen.
 - `SystemRoutes`, `ClientRoutes`: server info, sign-in (any username signs in as the one user with the server's
   password; refused until a password is set), and fixed/empty client endpoints.
-- `BrowseRoutes`: trending shows and movies as two libraries, search, seasons, episodes, similar titles, images.
+- `BrowseRoutes`: trending shows and movies as two libraries, genres and TMDB discover filtering, search, seasons,
+  episodes, similar titles, images.
 - `ContinueRoutes`: Resume and Next Up from the viewer's progress.
 - `UserDataRoutes`: favorites as My List, and played marks.
 - `PlaybackRoutes`, `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback to its stream.
@@ -50,8 +51,8 @@ installed: it has the server, it is not loaded by it.
 ## Item ids
 
 Ids are 32 hex digits, like Jellyfin's GUIDs, and encode the item itself, so nothing is stored: kind (2 digits),
-TMDB id (8), season (4), episode (4), then zeros. Kinds: `10` shows library, `11` movies library, `31` movie,
-`21` series, `22` season, `23` episode. Clients may send an id with a GUID's dashes; `itemRef` accepts both.
+TMDB id (8), season (4), episode (4), then zeros. Kinds: `10` shows library, `11` movies library, `12` genre,
+`31` movie, `21` series, `22` season, `23` episode. Clients may send an id with a GUID's dashes; `itemRef` accepts both.
 The server and user ids are fixed (`JellyfinServer`), since there is one server and one user.
 
 ## Commands

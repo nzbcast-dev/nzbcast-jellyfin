@@ -11,9 +11,9 @@ import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 
 /**
- * Resume and Next Up, from the same progress as the TV's Continue watching. Each show there has one episode to play
- * next: one stopped part way goes to Resume, one not yet started to Next Up. Movies stopped part way go to Resume.
- * A show page asks for its own show only.
+ * Resume and Next Up, backed by Continue watching progress. Each show there has one episode to play next: one stopped
+ * part way goes to Resume, one not yet started to Next Up. Movies stopped part way go to Resume. A show page asks for
+ * its own show only.
  */
 internal fun Route.continueRoutes(
     core: NzbCore,

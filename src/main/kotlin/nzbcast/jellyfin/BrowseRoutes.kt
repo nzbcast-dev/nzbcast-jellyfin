@@ -181,8 +181,10 @@ internal fun Route.browseRoutes(
                 )
                 genreFiltered -> when {
                     genreIds.isEmpty() -> emptyList()
-                    parent == ItemRef.MoviesView -> if (wants(BaseItemKind.MOVIE)) byGenresMovies(genreIds) else emptyList()
-                    parent == ItemRef.ShowsView -> if (wants(BaseItemKind.SERIES)) byGenresShows(genreIds) else emptyList()
+                    parent == ItemRef.MoviesView ->
+                        if (wants(BaseItemKind.MOVIE)) byGenresMovies(genreIds) else emptyList()
+                    parent == ItemRef.ShowsView ->
+                        if (wants(BaseItemKind.SERIES)) byGenresShows(genreIds) else emptyList()
                     else -> {
                         val shows = if (wants(BaseItemKind.SERIES)) byGenresShows(genreIds) else emptyList()
                         val movies = if (wants(BaseItemKind.MOVIE)) byGenresMovies(genreIds) else emptyList()
@@ -329,7 +331,7 @@ internal fun Route.browseRoutes(
         ) ?: return@jellyfinGet
         call.respondJellyfin(episodes.page(call))
     }
-    // TMDB's recommendations, of the same kind as the title; the TV shows the same list as More like this.
+    // TMDB's recommendations, of the same kind as the title.
     for (path in listOf("/Items/{itemId}/Similar", "/Shows/{itemId}/Similar", "/Movies/{itemId}/Similar")) {
         jellyfinGet(path) {
             val similar = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {

@@ -12,8 +12,8 @@ import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.WatchedChange
 
 /**
- * The viewer's marks, shared with the TV. A favorite is My List; a season or episode stands for its show. Played marks a movie, episode, season or whole show
- * watched, as the TV's own buttons do, and unmarking clears it. Removing from Resume hides from Continue watching.
+ * The viewer's marks. A favorite is My List; a season or episode stands for its show. Played marks a movie, episode,
+ * season, or whole show watched, and unmarking clears it. Removing from Resume hides from Continue watching.
  */
 internal fun Route.userDataRoutes(
     core: NzbCore,
@@ -141,7 +141,7 @@ internal fun Route.userDataRoutes(
             call.respondJellyfin(marks)
         }
         // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
-        // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
+        // here it hides the title from Continue watching until it is played again.
         jellyfinPost(path) {
             val update = call.receiveJellyfin<UpdateUserItemDataDto>()
             call.respondMarks { ref ->

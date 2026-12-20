@@ -45,9 +45,9 @@ class PickedStreams(private val core: NzbCore) {
     }
 
     /**
-     * Marks the release held for [target] failed and picks another, as the TV does when mpv cannot play one: a
-     * release can stream every byte and still hold no playable video, such as an obfuscated file. When
-     * [failedStreamId] is given and a newer stream is already held, returns that stream instead of replacing it.
+     * Marks the release held for [target] failed and picks another when a stream cannot play (for example, a file that
+     * streams every byte but holds no playable video or lacks wanted tracks). When [failedStreamId] is given and a
+     * newer stream is already held, returns that stream instead of replacing it.
      */
     suspend fun replace(
         target: PlayTarget,

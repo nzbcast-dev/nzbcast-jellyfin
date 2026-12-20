@@ -12,12 +12,13 @@ Everything comes from TMDB, and item IDs encode the TMDB ID, so there's no local
 
 What's wired up right now:
 
-- Trending shows and movies as two libraries, plus search and similar titles
+- Trending shows and movies as two libraries, plus genre browsing, search, and similar titles
 - Home suggestions from your watch history and Favorites, filled in with trending titles
 - Continue Watching (Resume), Next Up, and removing titles from Resume
 - Favorites as My List (favoriting a season or episode favorites its show)
 - Played marks for an episode, season, or whole show
 - Audio and subtitle language preferences, checked against each release's actual tracks
+- Configurable max video quality, per-series release group clamping, and next-episode search pre-warming
 
 ## Supported apps
 
@@ -126,14 +127,16 @@ variables win over the file.
 TMDB_READ_TOKEN=...
 NEWZNAB_URL=https://indexer.example/api
 NEWZNAB_API_KEY=...
-NEWZNAB_2_URL=...             # optional extra indexer (also _API_KEY; add _3, _4, ... for more)
+NEWZNAB_NAME=Main             # optional label (also _ENABLED [default true], _TIMEOUT [default 15s])
+NEWZNAB_2_URL=...             # optional extra indexer (also _API_KEY, _NAME, _ENABLED, _TIMEOUT; add _3, _4, ...)
 USENET_HOST=news.example.com
-USENET_PORT=563               # optional, default 563 (TLS on for every port except 119)
+USENET_PORT=563               # optional, default 563
+USENET_TLS=true               # optional, defaults to true on every port except 119
 USENET_USER=...
 USENET_PASS=...
 USENET_CONNECTIONS=20         # optional, default 20
-USENET_BLOCK_1_HOST=...       # optional block account for missing articles (also _PORT, _USER, _PASS,
-                              # _CONNECTIONS [default 10]; add _2, _3, ... for more)
+USENET_BLOCK_1_HOST=...       # optional block account for missing articles (also _PORT, _TLS, _USER, _PASS,
+                              # _CONNECTIONS [default 10], _ENABLED [default true]; add _2, _3, ... for more)
 OMDB_API_KEY=...              # optional, Rotten Tomatoes scores
 NZBCAST_PASSWORD=...          # set on first run via /settings
 NZBCAST_LANGUAGE=en           # optional, audio language (omit for each title's original language)

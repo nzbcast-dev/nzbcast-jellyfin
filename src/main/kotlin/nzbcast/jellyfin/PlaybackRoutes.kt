@@ -18,8 +18,8 @@ private const val MAX_BITRATE_TEST_BYTES = 20_000_000
 private const val MAX_REJECTED_RELEASES = 5
 
 /**
- * Playing an episode or a movie. PlaybackInfo picks a release the way the TV does and describes its tracks; the client
- * then asks for /Videos/{id}/stream, which redirects to the release's stream with its HTTP ranges.
+ * Playing an episode or a movie. PlaybackInfo picks a release and describes its tracks; the client then asks for
+ * /Videos/{id}/stream, which redirects to the release's stream with its HTTP ranges.
  */
 internal fun Route.playbackRoutes(
     core: NzbCore,

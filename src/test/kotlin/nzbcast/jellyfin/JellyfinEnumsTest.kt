@@ -58,6 +58,10 @@ class JellyfinEnumsTest {
                         seriesName = "Series",
                         seasonId = "season-1",
                     ),
+                    GenreItem(
+                        id = ItemRef.Genre(28).id(),
+                        name = "Action",
+                    ),
                 ),
             ),
         )
@@ -69,6 +73,7 @@ class JellyfinEnumsTest {
         assertTrue(""""ProviderIds":{"Tmdb":"99"}""" in pageJson, pageJson)
         assertTrue(""""Type":"Season"""" in pageJson, pageJson)
         assertTrue(""""Type":"Episode"""" in pageJson, pageJson)
+        assertTrue(""""Type":"Genre"""" in pageJson, pageJson)
     }
 
     @Test

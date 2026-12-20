@@ -24,7 +24,6 @@ internal fun Route.clientRoutes() {
     jellyfinGet("/Items/{itemId}/ThemeSongs") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Items/{itemId}/ThemeVideos") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Persons") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-    jellyfinGet("/Genres") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Studios") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Years") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/LiveTv/Programs/Recommended") { call.respondJellyfin(JellyfinItemPage.EMPTY) }

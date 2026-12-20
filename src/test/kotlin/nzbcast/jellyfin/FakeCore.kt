@@ -5,6 +5,7 @@ import nzbcast.api.Outcome
 import nzbcast.api.ProbedMedia
 import nzbcast.api.TrackChoice
 import nzbcast.shared.EpisodeSummary
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
@@ -24,6 +25,8 @@ internal class FakeCore : NzbCore {
     val details = mutableMapOf<Pair<MediaType, Int>, TitleDetail>()
     val seasons = mutableMapOf<Pair<Int, Int>, List<EpisodeSummary>>()
     val trendingByType = mutableMapOf<MediaType, List<TitleSummary>>()
+    val genresByType = mutableMapOf<MediaType, List<Genre>>()
+    val byGenresResults = mutableMapOf<Pair<MediaType, List<Int>>, List<TitleSummary>>()
     var started = listOf<TitleSummary>()
     var saved = listOf<TitleSummary>()
     var streaming = true
@@ -111,6 +114,21 @@ internal class FakeCore : NzbCore {
 
     override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> =
         Outcome.Ok(trendingByType[type].orEmpty())
+
+    override suspend fun genres(type: MediaType?): Outcome<List<Genre>> = Outcome.Ok(
+        if (type != null) {
+            genresByType[type].orEmpty()
+        } else {
+            (genresByType[MediaType.MOVIE].orEmpty() + genresByType[MediaType.SHOW].orEmpty())
+                .distinctBy { it.id }
+                .sortedBy { it.name.lowercase() }
+        },
+    )
+
+    override suspend fun byGenres(
+        type: MediaType,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>> = Outcome.Ok(byGenresResults[type to genreIds].orEmpty())
 
     override suspend fun search(query: String): Outcome<List<TitleSummary>> = Outcome.Ok(emptyList())
 

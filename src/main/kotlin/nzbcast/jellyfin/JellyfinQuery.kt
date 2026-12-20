@@ -10,6 +10,8 @@ internal object JellyfinQuery {
     const val IS_FAVORITE = "IsFavorite"
     const val IS_PLAYED = "IsPlayed"
     const val FILTERS = "Filters"
+    const val GENRES = "Genres"
+    const val GENRE_IDS = "GenreIds"
     const val IDS = "Ids"
     const val SORT_BY = "SortBy"
     const val SORT_ORDER = "SortOrder"

@@ -2,6 +2,7 @@ package nzbcast.jellyfin
 
 import kotlinx.coroutines.runBlocking
 import nzbcast.shared.EpisodeSummary
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.Ratings
 import nzbcast.shared.SeasonSummary
@@ -293,5 +294,37 @@ class BrowseQueryTest {
         }
         val ref = itemRef(dashedUpper) as? ItemRef.Episode
         assertEquals(canonical, ref?.id())
+    }
+
+    @Test
+    fun `resolveGenreIds combines genre parent, encoded GenreIds, and case-insensitive genre names`() = runBlocking {
+        core.genresByType[MediaType.MOVIE] = listOf(
+            Genre(id = 28, name = "Action"),
+            Genre(id = 878, name = "Science Fiction"),
+        )
+        val resolved = core.resolveGenreIds(
+            parent = ItemRef.Genre(16),
+            rawGenreIds = listOf(ItemRef.Genre(28).id()),
+            genreNames = listOf("science fiction", "Unknown"),
+            scope = MediaType.MOVIE,
+        )
+        assertEquals(
+            expected = listOf(16, 28, 878),
+            actual = resolved,
+        )
+        assertEquals(
+            expected = MediaType.MOVIE,
+            actual = genreScopeOf(
+                parent = ItemRef.MoviesView,
+                types = emptyList(),
+            ),
+        )
+        assertEquals(
+            expected = MediaType.SHOW,
+            actual = genreScopeOf(
+                parent = null,
+                types = listOf(BaseItemKind.SERIES),
+            ),
+        )
     }
 }

@@ -20,6 +20,9 @@ internal enum class BaseItemKind(val apiName: String) {
 
     @SerialName("Episode")
     EPISODE("Episode"),
+
+    @SerialName("Genre")
+    GENRE("Genre"),
     ;
 
     companion object {

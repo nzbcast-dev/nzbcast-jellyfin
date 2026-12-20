@@ -10,6 +10,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
+import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleDetail
 
@@ -36,6 +37,16 @@ internal fun Route.browseRoutes(
     suspend fun trendingShows() = core.trending(MediaType.SHOW).orEmpty().map { it.toJellyfinItem(images) }
 
     suspend fun trendingMovies() = core.trending(MediaType.MOVIE).orEmpty().map { it.toJellyfinItem(images) }
+
+    suspend fun byGenresShows(genreIds: List<Int>) = core.byGenres(
+        type = MediaType.SHOW,
+        genreIds = genreIds,
+    ).orEmpty().map { it.toJellyfinItem(images) }
+
+    suspend fun byGenresMovies(genreIds: List<Int>) = core.byGenres(
+        type = MediaType.MOVIE,
+        genreIds = genreIds,
+    ).orEmpty().map { it.toJellyfinItem(images) }
 
     suspend fun ApplicationCall.movie(tmdbId: Int): TitleDetail? {
         val outcome = core.detail(
@@ -129,6 +140,23 @@ internal fun Route.browseRoutes(
             val favorites = call.query(JellyfinQuery.IS_FAVORITE) == "true" || ItemFilter.IS_FAVORITE in filters
             val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
             val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
+            val genreScope = genreScopeOf(
+                parent = parent,
+                types = types,
+            )
+            val requestedGenres = call.queryValues(JellyfinQuery.GENRES)
+                .flatMap { it.split('|') }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val genreIds = core.resolveGenreIds(
+                parent = parent,
+                rawGenreIds = call.queryValues(JellyfinQuery.GENRE_IDS),
+                genreNames = requestedGenres,
+                scope = genreScope,
+            )
+            val genreFiltered = parent is ItemRef.Genre ||
+                requestedGenres.isNotEmpty() ||
+                call.queryValues(JellyfinQuery.GENRE_IDS).isNotEmpty()
 
             val found = when {
                 ids.isNotEmpty() -> core.itemsByIds(
@@ -151,6 +179,16 @@ internal fun Route.browseRoutes(
                     shows = wants(BaseItemKind.SERIES),
                     movies = wants(BaseItemKind.MOVIE),
                 )
+                genreFiltered -> when {
+                    genreIds.isEmpty() -> emptyList()
+                    parent == ItemRef.MoviesView -> if (wants(BaseItemKind.MOVIE)) byGenresMovies(genreIds) else emptyList()
+                    parent == ItemRef.ShowsView -> if (wants(BaseItemKind.SERIES)) byGenresShows(genreIds) else emptyList()
+                    else -> {
+                        val shows = if (wants(BaseItemKind.SERIES)) byGenresShows(genreIds) else emptyList()
+                        val movies = if (wants(BaseItemKind.MOVIE)) byGenresMovies(genreIds) else emptyList()
+                        shows + movies
+                    }
+                }
                 parent == ItemRef.MoviesView -> if (wants(BaseItemKind.MOVIE)) trendingMovies() else emptyList()
                 parent == ItemRef.ShowsView -> if (wants(BaseItemKind.SERIES)) trendingShows() else emptyList()
                 parent == null -> {
@@ -202,6 +240,9 @@ internal fun Route.browseRoutes(
                 null -> return@jellyfinGet call.respond(HttpStatusCode.NotFound)
                 ItemRef.ShowsView -> showsView()
                 ItemRef.MoviesView -> moviesView()
+                is ItemRef.Genre -> core.genres().orEmpty()
+                    .firstOrNull { it.id == ref.tmdbId }
+                    ?.toGenreItem()
                 is ItemRef.Movie -> (call.movie(ref.tmdbId) ?: return@jellyfinGet).toJellyfinItem(images)
                 is ItemRef.Series -> (call.show(ref.tmdbId) ?: return@jellyfinGet).toJellyfinItem(images)
                 is ItemRef.Season -> call.seasons(ref.tmdbId)?.firstOrNull { it.indexNumber == ref.season }
@@ -221,6 +262,30 @@ internal fun Route.browseRoutes(
             ) ?: return@jellyfinGet call.respond(HttpStatusCode.ServiceUnavailable)
             call.respondJellyfin(chain)
         }
+    }
+    jellyfinGet("/Genres") {
+        val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
+        val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
+        val scope = genreScopeOf(
+            parent = parent,
+            types = types,
+        )
+        val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
+        val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
+        val genres = core.genres(scope).orEmpty()
+            .map(Genre::toGenreItem)
+            .applyItemQuery(
+                sortBy = sortBy,
+                sortOrder = sortOrder,
+            )
+        call.respondJellyfin(genres.page(call))
+    }
+    jellyfinGet("/Genres/{name}") {
+        val name = call.parameters["name"].orEmpty()
+        val genre = core.genres().orEmpty()
+            .firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
+        call.respondJellyfin<JellyfinItem>(genre.toGenreItem())
     }
     jellyfinGet("/Search/Hints") {
         val term = call.query(JellyfinQuery.SEARCH_TERM).orEmpty()
@@ -309,6 +374,9 @@ private suspend fun NzbCore.resolveItem(
 ): JellyfinItem? = when (ref) {
     ItemRef.ShowsView -> showsView()
     ItemRef.MoviesView -> moviesView()
+    is ItemRef.Genre -> genres().orEmpty()
+        .firstOrNull { it.id == ref.tmdbId }
+        ?.toGenreItem()
     is ItemRef.Movie -> (
         detail(
             type = MediaType.MOVIE,
@@ -361,6 +429,7 @@ internal suspend fun NzbCore.ancestors(
 ): List<JellyfinItem>? = when (ref) {
     ItemRef.ShowsView,
     ItemRef.MoviesView,
+    is ItemRef.Genre,
     -> emptyList()
     is ItemRef.Movie -> listOf(moviesView())
     is ItemRef.Series -> listOf(showsView())
@@ -549,3 +618,36 @@ internal suspend fun NzbCore.episodePage(
 }
 
 internal fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()
+
+internal fun genreScopeOf(
+    parent: ItemRef?,
+    types: List<BaseItemKind>,
+): MediaType? = when {
+    parent == ItemRef.MoviesView -> MediaType.MOVIE
+    parent == ItemRef.ShowsView -> MediaType.SHOW
+    types == listOf(BaseItemKind.MOVIE) -> MediaType.MOVIE
+    types == listOf(BaseItemKind.SERIES) -> MediaType.SHOW
+    else -> null
+}
+
+/** Resolves TMDB genre ids from a genre parent, `GenreIds` GUIDs/ints, and `Genres` names. */
+internal suspend fun NzbCore.resolveGenreIds(
+    parent: ItemRef?,
+    rawGenreIds: List<String>,
+    genreNames: List<String>,
+    scope: MediaType?,
+): List<Int> {
+    val fromParent = (parent as? ItemRef.Genre)?.tmdbId
+    val fromIds = rawGenreIds.mapNotNull { raw ->
+        (itemRef(raw) as? ItemRef.Genre)?.tmdbId ?: raw.toIntOrNull()
+    }
+    val fromNames = if (genreNames.isEmpty()) {
+        emptyList()
+    } else {
+        val known = genres(scope).orEmpty()
+        genreNames.mapNotNull { requested ->
+            known.firstOrNull { it.name.equals(requested, ignoreCase = true) }?.id
+        }
+    }
+    return (listOfNotNull(fromParent) + fromIds + fromNames).distinct()
+}

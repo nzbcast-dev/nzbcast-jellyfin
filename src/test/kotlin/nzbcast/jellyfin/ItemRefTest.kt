@@ -19,8 +19,8 @@ class ItemRefTest {
     }
 
     @Test
-    fun `movies and the movies view survive the trip through their ids`() {
-        for (ref in listOf(ItemRef.Movie(550), ItemRef.MoviesView)) {
+    fun `movies, genres and the movies view survive the trip through their ids`() {
+        for (ref in listOf(ItemRef.Movie(550), ItemRef.MoviesView, ItemRef.Genre(28))) {
             assertEquals(ref, itemRef(ref.id()))
         }
     }

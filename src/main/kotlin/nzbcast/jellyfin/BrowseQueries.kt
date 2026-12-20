@@ -263,9 +263,12 @@ internal suspend fun NzbCore.resolveGenreIds(
     scope: MediaType?,
 ): List<Int> {
     val fromParent = (parent as? ItemRef.Genre)?.tmdbId
-    val fromIds = rawGenreIds.mapNotNull { raw ->
-        (itemRef(raw) as? ItemRef.Genre)?.tmdbId ?: raw.toIntOrNull()
-    }
+    val fromIds = rawGenreIds
+        .flatMap { it.split('|') }
+        .map { it.trim() }
+        .mapNotNull { raw ->
+            (itemRef(raw) as? ItemRef.Genre)?.tmdbId ?: raw.toIntOrNull()
+        }
     val fromNames = if (genreNames.isEmpty()) {
         emptyList()
     } else {

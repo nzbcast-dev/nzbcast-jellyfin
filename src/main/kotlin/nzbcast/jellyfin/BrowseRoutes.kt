@@ -145,15 +145,19 @@ internal fun Route.browseRoutes(
                 .flatMap { it.split('|') }
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
+            val requestedGenreIds = call.queryValues(JellyfinQuery.GENRE_IDS)
+                .flatMap { it.split('|') }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
             val genreIds = core.resolveGenreIds(
                 parent = parent,
-                rawGenreIds = call.queryValues(JellyfinQuery.GENRE_IDS),
+                rawGenreIds = requestedGenreIds,
                 genreNames = requestedGenres,
                 scope = genreScope,
             )
             val genreFiltered = parent is ItemRef.Genre ||
                 requestedGenres.isNotEmpty() ||
-                call.queryValues(JellyfinQuery.GENRE_IDS).isNotEmpty()
+                requestedGenreIds.isNotEmpty()
 
             val found = when {
                 ids.isNotEmpty() -> core.itemsByIds(

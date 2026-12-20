@@ -304,12 +304,12 @@ class BrowseQueryTest {
         )
         val resolved = core.resolveGenreIds(
             parent = ItemRef.Genre(16),
-            rawGenreIds = listOf(ItemRef.Genre(28).id()),
+            rawGenreIds = listOf("${ItemRef.Genre(28).id()}|${ItemRef.Genre(35).id()}"),
             genreNames = listOf("science fiction", "Unknown"),
             scope = MediaType.MOVIE,
         )
         assertEquals(
-            expected = listOf(16, 28, 878),
+            expected = listOf(16, 28, 35, 878),
             actual = resolved,
         )
         assertEquals(

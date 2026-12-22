@@ -46,8 +46,7 @@ internal fun JellyfinItem.markFavorite(): JellyfinItem = when (this) {
     is LibraryViewItem,
     is GenreItem,
     is SeasonItem,
-    is EpisodeItem,
-    -> this
+    is EpisodeItem -> this
 }
 
 /** Builds a Jellyfin item from a summary, remembering its pictures in [images]. */

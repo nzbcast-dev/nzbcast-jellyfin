@@ -87,8 +87,7 @@ internal suspend fun NzbCore.ancestors(
 ): List<JellyfinItem>? = when (ref) {
     ItemRef.ShowsView,
     ItemRef.MoviesView,
-    is ItemRef.Genre,
-    -> emptyList()
+    is ItemRef.Genre -> emptyList()
     is ItemRef.Movie -> listOf(moviesView())
     is ItemRef.Series -> listOf(showsView())
     is ItemRef.Season -> {
@@ -126,8 +125,7 @@ internal fun List<JellyfinItem>.applyItemQuery(
     }
     val sorted = when (sortBy) {
         ItemSortBy.SORT_NAME,
-        ItemSortBy.NAME,
-        -> filtered.sortedBy { it.name.lowercase() }
+        ItemSortBy.NAME -> filtered.sortedBy { it.name.lowercase() }
         ItemSortBy.PRODUCTION_YEAR -> filtered.sortedBy {
             when (it) {
                 is MovieItem -> it.productionYear ?: 0
@@ -145,8 +143,7 @@ internal fun List<JellyfinItem>.applyItemQuery(
         ItemSortBy.PREMIERE_DATE -> filtered.sortedBy { (it as? EpisodeItem)?.premiereDate.orEmpty() }
         ItemSortBy.DATE_PLAYED,
         ItemSortBy.RANDOM,
-        null,
-        -> return filtered
+        null -> return filtered
     }
     return if (sortOrder == SortOrder.DESCENDING) sorted.reversed() else sorted
 }
@@ -174,15 +171,13 @@ internal suspend fun NzbCore.imageUrl(
         is ItemRef.Series,
         is ItemRef.Movie,
         is ItemRef.Season,
-        is ItemRef.Episode,
-        -> resolveItem(
+        is ItemRef.Episode -> resolveItem(
             ref = ref,
             images = images,
         )
         ItemRef.ShowsView,
         ItemRef.MoviesView,
-        is ItemRef.Genre,
-        -> return null
+        is ItemRef.Genre -> return null
     }
     return images.get(
         itemId = itemId,

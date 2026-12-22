@@ -22,6 +22,7 @@ import nzbcast.jellyfin.playback.PickedStreams
 import nzbcast.jellyfin.playback.playbackRoutes
 import nzbcast.jellyfin.system.socketRoutes
 import nzbcast.jellyfin.system.systemRoutes
+import nzbcast.jellyfin.userdata.UserMarks
 import nzbcast.jellyfin.userdata.userDataRoutes
 
 private val IGNORED_UNANSWERED_PATHS = setOf("/favicon.ico", "/robots.txt")
@@ -36,6 +37,10 @@ internal fun shouldLogUnanswered(path: String): Boolean =
 internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     val images = ItemImages()
     val picked = PickedStreams(core)
+    val marks = UserMarks(
+        core = core,
+        images = images,
+    )
 
     fun Route.unansweredFallback() {
         route(JellyfinPath.CATCH_ALL) {
@@ -64,10 +69,7 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
                     core = core,
                     images = images,
                 )
-                userDataRoutes(
-                    core = core,
-                    images = images,
-                )
+                userDataRoutes(marks)
                 browseRoutes(
                     core = core,
                     images = images,

@@ -34,6 +34,15 @@ internal class FakeCore : NzbCore {
     val detailCalls = mutableListOf<Pair<MediaType, Int>>()
     val seasonCalls = mutableListOf<Pair<Int, Int>>()
     val plays = mutableListOf<PlayRequest>()
+    val watchedChanges = mutableListOf<WatchedChange>()
+    val seriesWatchedChanges = mutableListOf<SeriesWatchedChange>()
+    val hidden = mutableListOf<Pair<MediaType, Int>>()
+
+    /** What ffprobe reads from a stream, by its id; a stream not here cannot be read. */
+    val probes = mutableMapOf<String, ProbedMedia>()
+
+    /** The tracks chosen for a stream's media; media not here lacks the ones wanted. */
+    val trackChoices = mutableMapOf<ProbedMedia, TrackChoice>()
 
     fun addTitle(
         type: MediaType,
@@ -134,30 +143,41 @@ internal class FakeCore : NzbCore {
 
     override suspend fun recordProgress(report: ProgressReport) = Unit
 
-    override suspend fun setWatched(change: WatchedChange) = Unit
+    override suspend fun setWatched(change: WatchedChange) {
+        watchedChanges += change
+    }
 
-    override suspend fun setSeriesWatched(change: SeriesWatchedChange): Outcome<Unit> = Outcome.Ok(Unit)
+    override suspend fun setSeriesWatched(change: SeriesWatchedChange): Outcome<Unit> {
+        seriesWatchedChanges += change
+        return Outcome.Ok(Unit)
+    }
 
     override suspend fun hideFromContinueWatching(
         type: MediaType,
         tmdbId: Int,
-    ) = Unit
+    ) {
+        hidden += type to tmdbId
+    }
 
     override suspend fun myList(): List<TitleSummary> = saved
 
-    override suspend fun addToMyList(title: TitleSummary) = Unit
+    override suspend fun addToMyList(title: TitleSummary) {
+        saved += title
+    }
 
     override suspend fun removeFromMyList(
         type: MediaType,
         tmdbId: Int,
-    ) = Unit
+    ) {
+        saved = saved.filterNot { it.type == type && it.tmdbId == tmdbId }
+    }
 
-    override suspend fun probe(streamId: String): ProbedMedia? = null
+    override suspend fun probe(streamId: String): ProbedMedia? = probes[streamId]
 
     override suspend fun chooseTracks(
         target: PlayTarget,
         media: ProbedMedia,
-    ): TrackChoice? = null
+    ): TrackChoice? = trackChoices[media]
 
     override fun streamPath(streamId: String): String = "/stream/$streamId"
 

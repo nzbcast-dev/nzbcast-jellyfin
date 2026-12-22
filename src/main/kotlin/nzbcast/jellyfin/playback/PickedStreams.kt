@@ -12,13 +12,14 @@ import nzbcast.shared.TitleSummary
 import java.util.concurrent.ConcurrentHashMap
 
 private const val LOCK_STRIPES = 32
+private const val MAX_REJECTED_RELEASES = 5
 
 /**
  * One release per title for Jellyfin. Jellyfin probes a file before it plays it, and seeks reopen it: each of those
  * requests reuses the release picked first, until the client says it stopped playing. The server keeps a stream
  * registered for as long as it runs, so stopping is what lets go of a pick.
  */
-class PickedStreams(private val core: NzbCore) {
+internal class PickedStreams(private val core: NzbCore) {
     /** A release picked for a title: stream id, source id for resuming, release name, and cached summary. */
     data class Pick(
         val streamId: String,
@@ -29,6 +30,43 @@ class PickedStreams(private val core: NzbCore) {
 
     private val locks = List(LOCK_STRIPES) { Mutex() }
     private val picked = ConcurrentHashMap<PlayTarget, Pick>()
+
+    /**
+     * A release of [target] that plays with the audio and subtitles the settings ask for; null when none does. One that
+     * ffprobe cannot read, or that lacks those tracks, is marked failed and the next one tried, a few times at most.
+     */
+    suspend fun playable(target: PlayTarget): PlayableRelease? {
+        var streamId = streamId(target) ?: return null
+
+        for (rejected in 0..MAX_REJECTED_RELEASES) {
+            val media = core.probe(streamId)
+            val tracks = media?.let {
+                core.chooseTracks(
+                    target = target,
+                    media = it,
+                )
+            }
+
+            if (media != null && tracks != null) {
+                return PlayableRelease(
+                    streamId = streamId,
+                    name = held(target)?.releaseName,
+                    media = media,
+                    tracks = tracks,
+                )
+            }
+
+            if (rejected == MAX_REJECTED_RELEASES) break
+            if (media != null) println("Stream $streamId lacks the audio or subtitle language wanted; trying another")
+
+            streamId = replace(
+                target = target,
+                failedStreamId = streamId,
+            ) ?: return null
+        }
+
+        return null
+    }
 
     /** The stream id for [target], racing releases the way the TV does when none is held; null when none plays. */
     suspend fun streamId(target: PlayTarget): String? = withTargetLock(target) {

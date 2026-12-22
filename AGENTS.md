@@ -58,9 +58,10 @@ uses.
   and Next Up from the viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds
   `ItemsQuery` (an `/Items` request, parsed once) and its filter and sort vocabulary; `browse/search` holds
   `SearchRoutes` and search hints.
-- `userdata`: `UserDataRoutes`, favorites as My List and played marks.
-- `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback
-  to its stream. One release is held per title, so the probe, playback and seeks all hit the same one.
+- `userdata`: `UserDataRoutes`, and `UserMarks`, which reads and changes the marks: favorites as My List, and played.
+- `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo asks for a `PlayableRelease` (picked, probed, and with
+  the tracks wanted), and playback is redirected to its stream. One release is held per title, so the probe, playback
+  and seeks all hit the same one.
   `playback/source` holds `MediaSourceInfo`; `playback/stream` holds the sealed `MediaStream` and its tracks.
 
 The sealed API models (`JellyfinItem`, `MediaStream`, `UserDto`, ...) mirror Jellyfin's JSON format without

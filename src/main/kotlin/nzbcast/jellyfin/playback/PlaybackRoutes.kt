@@ -8,7 +8,6 @@ import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
-import nzbcast.api.ProbedMedia
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.TICKS_PER_SECOND
@@ -30,7 +29,6 @@ import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
 
 private const val MAX_BITRATE_TEST_BYTES = 20_000_000
-private const val MAX_REJECTED_RELEASES = 5
 
 /**
  * Playing an episode or a movie. PlaybackInfo picks a release and describes its tracks; the client then asks for
@@ -43,47 +41,19 @@ internal fun Route.playbackRoutes(
     suspend fun ApplicationCall.playbackInfo() {
         val itemId = parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()
         val target = itemRef(itemId)?.playTarget() ?: return respond(HttpStatusCode.NotFound)
-        suspend fun tracks(media: ProbedMedia?) = media?.let {
-            core.chooseTracks(
-                target = target,
-                media = it,
-            )
-        }
-
-        var streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
-        var media = core.probe(streamId)
-        var tracks = tracks(media)
-
-        // A release ffprobe cannot read, or without the audio and subtitles the settings ask for, is marked failed and
-        // the next one tried, a few times at most.
-        repeat(MAX_REJECTED_RELEASES) {
-            if (tracks != null) return@repeat
-            if (media != null) println("Stream $streamId lacks the audio or subtitle language wanted; trying another")
-
-            streamId = picked.replace(
-                target = target,
-                failedStreamId = streamId,
-            ) ?: return respond(HttpStatusCode.NotFound)
-            media = core.probe(streamId)
-            tracks = tracks(media)
-        }
-
-        val probed = media ?: return respond(HttpStatusCode.NotFound)
-        val choice = tracks ?: return respond(HttpStatusCode.NotFound)
-
-        val releaseName = picked.held(target)?.releaseName?.takeIf { it.isNotBlank() } ?: itemId
+        val release = picked.playable(target) ?: return respond(HttpStatusCode.NotFound)
 
         respondJellyfin(
             PlaybackInfoResponse(
                 mediaSources = listOf(
-                    probed.toMediaSource(
+                    release.media.toMediaSource(
                         itemId = itemId,
-                        sourceId = streamId,
-                        name = releaseName,
-                        tracks = choice,
+                        sourceId = release.streamId,
+                        name = release.name?.takeIf { it.isNotBlank() } ?: itemId,
+                        tracks = release.tracks,
                     ),
                 ),
-                playSessionId = streamId,
+                playSessionId = release.streamId,
             ),
         )
     }

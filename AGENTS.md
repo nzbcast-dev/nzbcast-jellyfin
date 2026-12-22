@@ -48,12 +48,13 @@ uses.
   and policy.
 - `client`: `ClientRoutes`, the fixed or empty endpoints clients ask for (branding, display preferences, counts).
 - `items`: the sealed `JellyfinItem` and its kinds, and paging. `items/types` holds the enums items carry;
-  `items/images` holds TMDB image URLs per item.
-- `browse`: `BrowseRoutes` (trending shows and movies as two libraries, genres and TMDB discover filtering,
-  search, seasons, episodes, similar titles, images), `BrowseCatalog` (the titles, seasons and episodes those
-  routes list, as Jellyfin items), `BrowseQueries`, `ContinueRoutes` (Resume and Next Up from
-  the viewer's progress), and `SuggestionsRoutes`. `browse/query` holds the filter and sort vocabulary;
-  `browse/search` holds search hints.
+  `items/images` holds `ImageRoutes` and TMDB image URLs per item.
+- `browse`: `BrowseRoutes` mounts the browsing routes: `LibraryRoutes` (trending shows and movies as two libraries,
+  item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
+  `SimilarRoutes`, and the search and image routes. `BrowseCatalog` holds the titles, seasons and episodes they list,
+  as Jellyfin items; `BrowseQueries` resolves ids, genres and filters. `ContinueRoutes` (Resume and Next Up from the
+  viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds the filter and sort
+  vocabulary; `browse/search` holds `SearchRoutes` and search hints.
 - `userdata`: `UserDataRoutes`, favorites as My List and played marks.
 - `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback
   to its stream. One release is held per title, so the probe, playback and seeks all hit the same one.

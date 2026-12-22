@@ -18,7 +18,8 @@ import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.UserItemDataDto
 import nzbcast.jellyfin.items.toJellyfinItem
-import nzbcast.shared.MediaType
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.WatchedChange
@@ -39,20 +40,15 @@ internal fun Route.userDataRoutes(
         ref: ItemRef,
         favorite: Boolean,
     ): Boolean {
-        val [type, tmdbId] = titleOf(ref) ?: return true
+        val key = ref.titleKey() ?: return true
         if (!favorite) {
             core.removeFromMyList(
-                type = type,
-                tmdbId = tmdbId,
+                type = key.type,
+                tmdbId = key.tmdbId,
             )
             return true
         }
-        val title = (
-            core.detail(
-                type = type,
-                tmdbId = tmdbId,
-            ) as? Outcome.Ok
-        )?.value ?: return false
+        val title = core.title(key) ?: return false
         core.addToMyList(title.summary)
         return true
     }
@@ -62,13 +58,8 @@ internal fun Route.userDataRoutes(
         ref: ItemRef,
         played: Boolean,
     ): Boolean {
-        val [type, tmdbId] = titleOf(ref) ?: return true
-        val title = (
-            core.detail(
-                type = type,
-                tmdbId = tmdbId,
-            ) as? Outcome.Ok
-        )?.value?.summary ?: return false
+        val key = ref.titleKey() ?: return true
+        val title = core.title(key)?.summary ?: return false
         if (ref is ItemRef.Series || ref is ItemRef.Season) {
             val change = SeriesWatchedChange(
                 title = title,
@@ -83,7 +74,7 @@ internal fun Route.userDataRoutes(
                 season = ref.season,
                 episode = ref.episode,
             )
-            else -> PlayTarget.Movie(tmdbId)
+            else -> PlayTarget.Movie(key.tmdbId)
         }
         core.setWatched(
             WatchedChange(
@@ -157,11 +148,11 @@ internal fun Route.userDataRoutes(
         jellyfinPost(path) {
             val update = call.receiveJellyfin<UpdateUserItemDataDto>()
             call.respondMarks { ref ->
-                val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true
+                val key = ref.titleKey() ?: return@respondMarks true
                 if (update.played == null && update.isFavorite == null && update.playbackPositionTicks == 0L) {
                     core.hideFromContinueWatching(
-                        type = type,
-                        tmdbId = tmdbId,
+                        type = key.type,
+                        tmdbId = key.tmdbId,
                     )
                 }
                 val favoriteUpdated = update.isFavorite?.let { favorite ->
@@ -188,13 +179,8 @@ internal suspend fun NzbCore.userData(
     images: ItemImages,
 ): UserItemDataDto? {
     val unmarked = UserItemDataDto(key = ref.id())
-    val [type, tmdbId] = titleOf(ref) ?: return unmarked
-    val title = (
-        detail(
-            type = type,
-            tmdbId = tmdbId,
-        ) as? Outcome.Ok
-    )?.value ?: return null
+    val key = ref.titleKey() ?: return unmarked
+    val title = title(key) ?: return null
     return when (ref) {
         is ItemRef.Movie -> title.toJellyfinItem(images).userData
         is ItemRef.Series -> title.toJellyfinItem(images).userData
@@ -219,13 +205,4 @@ internal suspend fun NzbCore.userData(
         }
         else -> null
     } ?: unmarked
-}
-
-/** The show or movie [ref] belongs to; null for a view. */
-private fun titleOf(ref: ItemRef): Pair<MediaType, Int>? = when (ref) {
-    is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
-    is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
-    is ItemRef.Season -> MediaType.SHOW to ref.tmdbId
-    is ItemRef.Episode -> MediaType.SHOW to ref.tmdbId
-    else -> null
 }

@@ -1,8 +1,8 @@
 package nzbcast.jellyfin.browse
 
 import nzbcast.api.NzbCore
-import nzbcast.api.Outcome
 import nzbcast.jellyfin.ItemRef
+import nzbcast.jellyfin.TitleKey
 import nzbcast.jellyfin.id
 import nzbcast.jellyfin.items.EpisodeItem
 import nzbcast.jellyfin.items.JellyfinItem
@@ -10,6 +10,7 @@ import nzbcast.jellyfin.items.SeasonItem
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.markFavorite
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.title
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleDetail
 
@@ -43,14 +44,18 @@ internal class BrowseCatalog(
         }
     }
 
-    suspend fun movie(tmdbId: Int): TitleDetail? = detail(
-        type = MediaType.MOVIE,
-        tmdbId = tmdbId,
+    suspend fun movie(tmdbId: Int): TitleDetail? = core.title(
+        TitleKey(
+            type = MediaType.MOVIE,
+            tmdbId = tmdbId,
+        ),
     )
 
-    suspend fun show(tmdbId: Int): TitleDetail? = detail(
-        type = MediaType.SHOW,
-        tmdbId = tmdbId,
+    suspend fun show(tmdbId: Int): TitleDetail? = core.title(
+        TitleKey(
+            type = MediaType.SHOW,
+            tmdbId = tmdbId,
+        ),
     )
 
     suspend fun seasons(tmdbId: Int): List<SeasonItem>? {
@@ -91,16 +96,5 @@ internal class BrowseCatalog(
             }
         }.toSet()
         return items.map { item -> if (item.id in favorites) item.markFavorite() else item }
-    }
-
-    private suspend fun detail(
-        type: MediaType,
-        tmdbId: Int,
-    ): TitleDetail? {
-        val outcome = core.detail(
-            type = type,
-            tmdbId = tmdbId,
-        )
-        return (outcome as? Outcome.Ok)?.value
     }
 }

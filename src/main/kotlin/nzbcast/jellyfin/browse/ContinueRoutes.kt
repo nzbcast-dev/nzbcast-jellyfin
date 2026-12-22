@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.api.Outcome
 import nzbcast.jellyfin.ItemRef
+import nzbcast.jellyfin.TitleKey
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.limit
@@ -19,6 +20,8 @@ import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.JellyfinItem
 import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 
@@ -64,19 +67,15 @@ internal suspend fun NzbCore.continueItems(
                 else -> false
             }
         }
-        .map { title ->
+        .map { it.titleKey() }
+        .map { key ->
             async {
-                when (title.type) {
+                when (key.type) {
                     MediaType.SHOW -> nextEpisode(
-                        tmdbId = title.tmdbId,
+                        key = key,
                         images = images,
                     )
-                    MediaType.MOVIE -> (
-                        detail(
-                            type = MediaType.MOVIE,
-                            tmdbId = title.tmdbId,
-                        ) as? Outcome.Ok
-                    )?.value?.toJellyfinItem(images)
+                    MediaType.MOVIE -> title(key)?.toJellyfinItem(images)
                 }
             }
         }
@@ -86,18 +85,13 @@ internal suspend fun NzbCore.continueItems(
 }
 
 private suspend fun NzbCore.nextEpisode(
-    tmdbId: Int,
+    key: TitleKey,
     images: ItemImages,
 ): EpisodeItem? {
-    val show = (
-        detail(
-            type = MediaType.SHOW,
-            tmdbId = tmdbId,
-        ) as? Outcome.Ok
-    )?.value ?: return null
+    val show = title(key) ?: return null
     val target = show.resume?.target as? PlayTarget.Episode ?: return null
     val episodes = episodes(
-        tmdbId = tmdbId,
+        tmdbId = key.tmdbId,
         season = target.season,
     )
     val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null

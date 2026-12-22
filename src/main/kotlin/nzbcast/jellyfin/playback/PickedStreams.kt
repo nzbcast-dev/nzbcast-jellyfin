@@ -3,12 +3,11 @@ package nzbcast.jellyfin.playback
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nzbcast.api.NzbCore
-import nzbcast.api.Outcome
-import nzbcast.shared.MediaType
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
 import nzbcast.shared.PlayTarget
-import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 import java.util.concurrent.ConcurrentHashMap
 
@@ -34,7 +33,7 @@ class PickedStreams(private val core: NzbCore) {
     /** The stream id for [target], racing releases the way the TV does when none is held; null when none plays. */
     suspend fun streamId(target: PlayTarget): String? = withTargetLock(target) {
         heldPick(target)?.let { return@withTargetLock it.streamId }
-        val detail = detailOf(target)
+        val detail = core.title(target.titleKey())
         pick(
             request = PlayRequest(
                 target = target,
@@ -58,7 +57,7 @@ class PickedStreams(private val core: NzbCore) {
             return@withTargetLock current.streamId
         }
         val previous = picked.remove(target)
-        val title = previous?.title ?: detailOf(target)?.summary
+        val title = previous?.title ?: core.title(target.titleKey())?.summary
         pick(
             request = PlayRequest(
                 target = target,
@@ -75,18 +74,6 @@ class PickedStreams(private val core: NzbCore) {
 
     /** The release already picked for [target] while its stream stays registered, without picking one. */
     suspend fun held(target: PlayTarget): Pick? = withTargetLock(target) { heldPick(target) }
-
-    private suspend fun detailOf(target: PlayTarget): TitleDetail? {
-        val [type, tmdbId] = when (target) {
-            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
-            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
-        }
-        val outcome = core.detail(
-            type = type,
-            tmdbId = tmdbId,
-        )
-        return (outcome as? Outcome.Ok)?.value
-    }
 
     private suspend fun pick(
         request: PlayRequest,

@@ -23,6 +23,8 @@ import nzbcast.jellyfin.items.page
 import nzbcast.jellyfin.items.showsView
 import nzbcast.jellyfin.items.toGenreItem
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleDetail
 
@@ -53,25 +55,10 @@ private suspend fun NzbCore.resolveItem(
     is ItemRef.Genre -> genres().orEmpty()
         .firstOrNull { it.id == ref.tmdbId }
         ?.toGenreItem()
-    is ItemRef.Movie -> (
-        detail(
-            type = MediaType.MOVIE,
-            tmdbId = ref.tmdbId,
-        ) as? Outcome.Ok
-    )?.value?.toJellyfinItem(images)
-    is ItemRef.Series -> (
-        detail(
-            type = MediaType.SHOW,
-            tmdbId = ref.tmdbId,
-        ) as? Outcome.Ok
-    )?.value?.toJellyfinItem(images)
+    is ItemRef.Movie,
+    is ItemRef.Series -> ref.titleKey()?.let { title(it) }?.toJellyfinItem(images)
     is ItemRef.Season -> {
-        val show = (
-            detail(
-                type = MediaType.SHOW,
-                tmdbId = ref.tmdbId,
-            ) as? Outcome.Ok
-        )?.value ?: return null
+        val show = ref.titleKey()?.let { title(it) } ?: return null
         show.seasons
             .firstOrNull { it.number == ref.season }
             ?.toJellyfinItem(
@@ -80,12 +67,7 @@ private suspend fun NzbCore.resolveItem(
             )
     }
     is ItemRef.Episode -> {
-        val show = (
-            detail(
-                type = MediaType.SHOW,
-                tmdbId = ref.tmdbId,
-            ) as? Outcome.Ok
-        )?.value ?: return null
+        val show = ref.titleKey()?.let { title(it) } ?: return null
         episodes(
             tmdbId = ref.tmdbId,
             season = ref.season,
@@ -110,21 +92,11 @@ internal suspend fun NzbCore.ancestors(
     is ItemRef.Movie -> listOf(moviesView())
     is ItemRef.Series -> listOf(showsView())
     is ItemRef.Season -> {
-        val show = (
-            detail(
-                type = MediaType.SHOW,
-                tmdbId = ref.tmdbId,
-            ) as? Outcome.Ok
-        )?.value ?: return null
+        val show = ref.titleKey()?.let { title(it) } ?: return null
         listOf(show.toJellyfinItem(images), showsView())
     }
     is ItemRef.Episode -> {
-        val show = (
-            detail(
-                type = MediaType.SHOW,
-                tmdbId = ref.tmdbId,
-            ) as? Outcome.Ok
-        )?.value ?: return null
+        val show = ref.titleKey()?.let { title(it) } ?: return null
         val seasonItem = show.seasons
             .firstOrNull { it.number == ref.season }
             ?.toJellyfinItem(

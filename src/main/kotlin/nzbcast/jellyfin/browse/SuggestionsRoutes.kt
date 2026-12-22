@@ -5,7 +5,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
-import nzbcast.api.Outcome
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.limit
@@ -16,6 +15,8 @@ import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
 
@@ -82,14 +83,7 @@ internal suspend fun NzbCore.suggestions(
     val items = coroutineScope {
         pageSummaries.map { summary ->
             async {
-                val outcome = detail(
-                    type = summary.type,
-                    tmdbId = summary.tmdbId,
-                )
-                when (outcome) {
-                    is Outcome.Ok -> outcome.value.toJellyfinItem(images)
-                    else -> summary.toJellyfinItem(images)
-                }
+                title(summary.titleKey())?.toJellyfinItem(images) ?: summary.toJellyfinItem(images)
             }
         }.awaitAll()
     }
@@ -113,27 +107,21 @@ private suspend fun NzbCore.suggestionCandidates(
 
     val watching = continueWatching()
     val favorites = myList()
-    val excluded = (watching + favorites).map { it.type to it.tmdbId }.toSet()
-    val seeds = (watching + favorites).distinctBy { it.type to it.tmdbId }.take(MAX_SUGGESTION_SEEDS)
+    val excluded = (watching + favorites).map { it.titleKey() }.toSet()
+    val seeds = (watching + favorites).distinctBy { it.titleKey() }.take(MAX_SUGGESTION_SEEDS)
 
     val seedSimilarLists = coroutineScope {
         seeds.map { seed ->
-            async {
-                val outcome = detail(
-                    type = seed.type,
-                    tmdbId = seed.tmdbId,
-                )
-                (outcome as? Outcome.Ok)?.value?.similar.orEmpty()
-            }
+            async { title(seed.titleKey())?.similar.orEmpty() }
         }.awaitAll()
     }
 
     val fromSeeds = seedSimilarLists.interleave()
-        .filter { it.matchesType() && (it.type to it.tmdbId) !in excluded }
-        .distinctBy { it.type to it.tmdbId }
+        .filter { it.matchesType() && it.titleKey() !in excluded }
+        .distinctBy { it.titleKey() }
     if (fromSeeds.size >= needed) return fromSeeds
 
-    val pickedKeys = excluded + fromSeeds.map { it.type to it.tmdbId }
+    val pickedKeys = excluded + fromSeeds.map { it.titleKey() }
     val trendingTypes = buildList {
         if (wantsMovies) add(MediaType.MOVIE)
         if (wantsShows) add(MediaType.SHOW)
@@ -144,7 +132,7 @@ private suspend fun NzbCore.suggestionCandidates(
         }.awaitAll()
     }
     val fromTrending = trendingLists.interleave()
-        .filter { (it.type to it.tmdbId) !in pickedKeys }
-        .distinctBy { it.type to it.tmdbId }
+        .filter { it.titleKey() !in pickedKeys }
+        .distinctBy { it.titleKey() }
     return fromSeeds + fromTrending
 }

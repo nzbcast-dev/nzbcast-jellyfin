@@ -38,8 +38,9 @@ uses.
 
 - Root: `Main.kt`, `JellyfinApiRoutes.kt` (mounts every route group at both `/` and `/jellyfin`, fenced from server
   paths with `JellyfinCors` and `SignInRequired`; a request no route answers is logged as
-  `Jellyfin API not answered: ...`, which is how the next piece to build is chosen), `JellyfinServer`, and
-  `ItemRef` (the item id scheme, below).
+  `Jellyfin API not answered: ...`, which is how the next piece to build is chosen), `JellyfinServer`,
+  `ItemRef` (the item id scheme, below), and `TitleKey` (the show or movie an item, play target or summary belongs
+  to, and its lookup, `NzbCore.title`).
 - `http`: request plumbing shared by every route: headers, path and query constants, case-insensitive routing,
   CORS, sign-in, and Jellyfin's JSON.
 - `system`: `SystemRoutes` (server info and sign-in: any username signs in as the one user with the server's

@@ -8,7 +8,6 @@ import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
-import nzbcast.api.Outcome
 import nzbcast.api.ProbedMedia
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.items.JellyfinItemPage
@@ -25,7 +24,8 @@ import nzbcast.jellyfin.http.receiveJellyfin
 import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.playback.source.toMediaSource
-import nzbcast.shared.MediaType
+import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
 
@@ -113,16 +113,7 @@ internal fun Route.playbackRoutes(
         val positionTicks = report.positionTicks ?: return
         val pick = picked.held(target) ?: return
         val durationSeconds = core.probe(pick.streamId)?.durationSeconds ?: return
-        val [type, tmdbId] = when (target) {
-            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
-            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
-        }
-        val title = pick.title ?: (
-            core.detail(
-                type = type,
-                tmdbId = tmdbId,
-            ) as? Outcome.Ok
-        )?.value?.summary ?: return
+        val title = pick.title ?: core.title(target.titleKey())?.summary ?: return
         core.recordProgress(
             ProgressReport(
                 title = title,

@@ -34,6 +34,10 @@ import kotlin.test.assertTrue
 class BrowseQueryTest {
     private val core = FakeCore()
     private val images = ItemImages()
+    private val catalog = BrowseCatalog(
+        core = core,
+        images = images,
+    )
 
     init {
         core.addTitle(
@@ -65,7 +69,7 @@ class BrowseQueryTest {
     }
 
     @Test
-    fun `itemsByIds resolves views, movies, shows, seasons and episodes while skipping unknown ids`() = runBlocking {
+    fun `items resolves views, movies, shows, seasons and episodes while skipping unknown ids`() = runBlocking {
         val movieId = ItemRef.Movie(10).id()
         val seriesId = ItemRef.Series(20).id()
         val seasonId = ItemRef.Season(
@@ -77,8 +81,8 @@ class BrowseQueryTest {
             season = 1,
             episode = 1,
         ).id()
-        val resolved = core.itemsByIds(
-            ids = listOf(
+        val resolved = catalog.items(
+            listOf(
                 ItemRef.ShowsView.id(),
                 movieId,
                 seriesId,
@@ -87,7 +91,6 @@ class BrowseQueryTest {
                 "not-an-id",
                 ItemRef.Movie(999).id(),
             ),
-            images = images,
         )
         assertEquals(
             expected = listOf(ItemRef.ShowsView.id(), movieId, seriesId, seasonId, episodeId),
@@ -96,14 +99,33 @@ class BrowseQueryTest {
     }
 
     @Test
+    fun `item tells one that does not exist from one TMDB cannot be reached for`() = runBlocking {
+        val missingSeason = ItemRef.Season(
+            tmdbId = 20,
+            season = 9,
+        )
+        val missingEpisode = ItemRef.Episode(
+            tmdbId = 20,
+            season = 1,
+            episode = 9,
+        )
+
+        assertEquals(ItemLookup.Missing, catalog.item(missingSeason))
+        assertEquals(ItemLookup.Missing, catalog.item(missingEpisode))
+        assertEquals(ItemLookup.Missing, catalog.item(ItemRef.Genre(1)))
+
+        assertEquals(ItemLookup.Unavailable, catalog.item(ItemRef.Movie(999)))
+        assertEquals(ItemLookup.Unavailable, catalog.item(ItemRef.Series(999)))
+    }
+
+    @Test
     fun `ancestors returns parent chain up to library view and null when show is unavailable`() = runBlocking {
-        val episodeAncestors = core.ancestors(
-            ref = ItemRef.Episode(
+        val episodeAncestors = catalog.ancestors(
+            ItemRef.Episode(
                 tmdbId = 20,
                 season = 1,
                 episode = 1,
             ),
-            images = images,
         )
         assertEquals(
             expected = listOf(
@@ -118,25 +140,18 @@ class BrowseQueryTest {
         )
         assertEquals(
             expected = listOf(ItemRef.MoviesView.id()),
-            actual = core.ancestors(
-                ref = ItemRef.Movie(10),
-                images = images,
-            )?.map { it.id },
+            actual = catalog.ancestors(ItemRef.Movie(10))?.map { it.id },
         )
         assertEquals(
             expected = listOf(ItemRef.ShowsView.id()),
-            actual = core.ancestors(
-                ref = ItemRef.Series(20),
-                images = images,
-            )?.map { it.id },
+            actual = catalog.ancestors(ItemRef.Series(20))?.map { it.id },
         )
         assertNull(
-            core.ancestors(
-                ref = ItemRef.Season(
+            catalog.ancestors(
+                ItemRef.Season(
                     tmdbId = 999,
                     season = 1,
                 ),
-                images = images,
             ),
         )
     }

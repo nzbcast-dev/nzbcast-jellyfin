@@ -18,11 +18,9 @@ import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.jellyfin.http.startIndex
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.JellyfinItem
+import nzbcast.jellyfin.items.SeasonItem
 import nzbcast.jellyfin.items.images.ItemImages
-import nzbcast.jellyfin.items.moviesView
 import nzbcast.jellyfin.items.page
-import nzbcast.jellyfin.items.showsView
-import nzbcast.jellyfin.items.toGenreItem
 import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
@@ -80,10 +78,7 @@ internal fun Route.libraryRoutes(
             }
 
             val found = when {
-                ids.isNotEmpty() -> core.itemsByIds(
-                    ids = ids,
-                    images = images,
-                ).filter { wants(it.kind) }
+                ids.isNotEmpty() -> catalog.items(ids).filter { wants(it.kind) }
                 ItemFilter.IS_RESUMABLE in filters -> core.continueItems(
                     images = images,
                     only = parent,
@@ -111,12 +106,11 @@ internal fun Route.libraryRoutes(
                     parent == ItemRef.ShowsView ||
                     parent == ItemRef.MoviesView -> titleTypes.flatMap { catalog.trending(it) }
                 parent is ItemRef.Series && BaseItemKind.EPISODE in types -> return@jellyfinGet call.respondJellyfin(
-                    core.episodePage(
-                        show = catalog.show(parent.tmdbId) ?: return@jellyfinGet call.respondUnavailable(),
-                        images = images,
+                    catalog.episodePage(
+                        tmdbId = parent.tmdbId,
                         startIndex = call.startIndex(),
                         limit = call.limit(),
-                    ),
+                    ) ?: return@jellyfinGet call.respondUnavailable(),
                 )
                 parent is ItemRef.Series -> catalog.seasons(parent.tmdbId)
                     ?: return@jellyfinGet call.respondUnavailable()
@@ -151,35 +145,27 @@ internal fun Route.libraryRoutes(
             call.respondJellyfin(catalog.withFavorites(latest.take(call.limit() ?: 16)))
         }
         jellyfinGet("$prefix${JellyfinPath.ITEM}") {
-            val item: JellyfinItem = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())) {
-                null -> return@jellyfinGet call.respond(HttpStatusCode.NotFound)
-                ItemRef.ShowsView -> showsView()
-                ItemRef.MoviesView -> moviesView()
-                is ItemRef.Genre -> core.genres().orEmpty()
-                    .firstOrNull { it.id == ref.tmdbId }
-                    ?.toGenreItem()
-                is ItemRef.Movie -> (catalog.movie(ref.tmdbId) ?: return@jellyfinGet call.respondUnavailable())
-                    .toJellyfinItem(images)
-                is ItemRef.Series -> (catalog.show(ref.tmdbId) ?: return@jellyfinGet call.respondUnavailable())
-                    .toJellyfinItem(images)
-                is ItemRef.Season -> (catalog.seasons(ref.tmdbId) ?: return@jellyfinGet call.respondUnavailable())
-                    .firstOrNull { it.indexNumber == ref.season }
-                is ItemRef.Episode -> (
-                    catalog.episodes(
-                        tmdbId = ref.tmdbId,
-                        seasons = listOf(ref.season),
-                    ) ?: return@jellyfinGet call.respondUnavailable()
-                ).firstOrNull { it.indexNumber == ref.episode }
-            } ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
-            call.respondJellyfin<JellyfinItem>(item)
+            val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
+                ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
+
+            when (val lookup = catalog.item(ref)) {
+                is ItemLookup.Found -> {
+                    // A season with no episodes is not listed, so it does not open either.
+                    if ((lookup.item as? SeasonItem)?.childCount == 0) {
+                        return@jellyfinGet call.respond(HttpStatusCode.NotFound)
+                    }
+                    call.respondJellyfin<JellyfinItem>(lookup.item)
+                }
+                ItemLookup.Missing -> call.respond(HttpStatusCode.NotFound)
+                ItemLookup.Unavailable -> call.respondUnavailable()
+            }
         }
         jellyfinGet("$prefix${JellyfinPath.ANCESTORS}") {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
-            val chain = core.ancestors(
-                ref = ref,
-                images = images,
-            ) ?: return@jellyfinGet call.respondUnavailable()
+
+            val chain = catalog.ancestors(ref) ?: return@jellyfinGet call.respondUnavailable()
+
             call.respondJellyfin(chain)
         }
     }

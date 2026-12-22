@@ -1,17 +1,27 @@
 package nzbcast.jellyfin.browse
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.TitleKey
 import nzbcast.jellyfin.id
+import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.EpisodeItem
 import nzbcast.jellyfin.items.JellyfinItem
+import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.SeasonItem
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.markFavorite
+import nzbcast.jellyfin.items.moviesView
+import nzbcast.jellyfin.items.page
+import nzbcast.jellyfin.items.showsView
+import nzbcast.jellyfin.items.toGenreItem
 import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.title
 import nzbcast.shared.MediaType
+import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
 
 /**
@@ -22,6 +32,57 @@ internal class BrowseCatalog(
     private val core: NzbCore,
     private val images: ItemImages,
 ) {
+    /** The one item [ref] names. */
+    suspend fun item(ref: ItemRef): ItemLookup = when (ref) {
+        ItemRef.ShowsView -> ItemLookup.Found(showsView())
+        ItemRef.MoviesView -> ItemLookup.Found(moviesView())
+        is ItemRef.Genre -> {
+            val genre = core.genres().orEmpty().firstOrNull { it.id == ref.tmdbId }
+            ItemLookup.of(genre?.toGenreItem())
+        }
+        is ItemRef.Movie -> {
+            val movie = movie(ref.tmdbId) ?: return ItemLookup.Unavailable
+            ItemLookup.Found(movie.toJellyfinItem(images))
+        }
+        is ItemRef.Series -> {
+            val show = show(ref.tmdbId) ?: return ItemLookup.Unavailable
+            ItemLookup.Found(show.toJellyfinItem(images))
+        }
+        is ItemRef.Season -> {
+            val show = show(ref.tmdbId) ?: return ItemLookup.Unavailable
+            ItemLookup.of(show.seasonItems().firstOrNull { it.indexNumber == ref.season })
+        }
+        is ItemRef.Episode -> {
+            val show = show(ref.tmdbId) ?: return ItemLookup.Unavailable
+            ItemLookup.of(show.episodeItems(ref.season).firstOrNull { it.indexNumber == ref.episode })
+        }
+    }
+
+    /** The items [ids] name, looked up in parallel, skipping unknown or unreachable ones. */
+    suspend fun items(ids: List<String>): List<JellyfinItem> = coroutineScope {
+        ids.mapNotNull(::itemRef)
+            .map { ref -> async { item(ref) } }
+            .awaitAll()
+            .filterIsInstance<ItemLookup.Found>()
+            .map { it.item }
+    }
+
+    /** Parent chain from immediate parent up to the library view; null when TMDB cannot be reached. */
+    suspend fun ancestors(ref: ItemRef): List<JellyfinItem>? = when (ref) {
+        ItemRef.ShowsView,
+        ItemRef.MoviesView,
+        is ItemRef.Genre -> emptyList()
+        is ItemRef.Movie -> listOf(moviesView())
+        is ItemRef.Series -> listOf(showsView())
+        is ItemRef.Season -> show(ref.tmdbId)?.let { show ->
+            listOf(show.toJellyfinItem(images), showsView())
+        }
+        is ItemRef.Episode -> show(ref.tmdbId)?.let { show ->
+            val season = show.seasonItems().firstOrNull { it.indexNumber == ref.season }
+            listOfNotNull(season, show.toJellyfinItem(images), showsView())
+        }
+    }
+
     suspend fun trending(type: MediaType): List<JellyfinItem> =
         core.trending(type).orEmpty().map { it.toJellyfinItem(images) }
 
@@ -58,15 +119,9 @@ internal class BrowseCatalog(
         ),
     )
 
-    suspend fun seasons(tmdbId: Int): List<SeasonItem>? {
-        val show = show(tmdbId) ?: return null
-        return show.seasons.filter { it.episodeCount > 0 }.map {
-            it.toJellyfinItem(
-                show = show,
-                images = images,
-            )
-        }
-    }
+    /** The show's seasons that have episodes. */
+    suspend fun seasons(tmdbId: Int): List<SeasonItem>? =
+        show(tmdbId)?.seasonItems()?.filter { it.childCount > 0 }
 
     /** Episodes of [seasons], or of every regular season. */
     suspend fun episodes(
@@ -74,17 +129,38 @@ internal class BrowseCatalog(
         seasons: List<Int>?,
     ): List<EpisodeItem>? {
         val show = show(tmdbId) ?: return null
-        return (seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }).flatMap { season ->
-            core.episodes(
-                tmdbId = tmdbId,
-                season = season,
-            ).orEmpty().map {
-                it.toJellyfinItem(
-                    show = show,
-                    images = images,
-                )
-            }
+        val wanted = seasons ?: show.regularSeasons().map { it.number }
+
+        return wanted.flatMap { show.episodeItems(it) }
+    }
+
+    /**
+     * Every regular season's episodes, the page asked for. A season is a call, so seasons load only until the page is
+     * filled, and the total then comes from the seasons' episode counts.
+     */
+    suspend fun episodePage(
+        tmdbId: Int,
+        startIndex: Int,
+        limit: Int?,
+    ): JellyfinItemPage? {
+        val show = show(tmdbId) ?: return null
+        val seasons = show.regularSeasons()
+        val enough = startIndex.toLong() + (limit ?: Int.MAX_VALUE)
+
+        val found = mutableListOf<JellyfinItem>()
+        var loadedSeasons = 0
+        for (season in seasons) {
+            if (found.size >= enough) break
+            found += show.episodeItems(season.number)
+            loadedSeasons++
         }
+
+        val counted = seasons.sumOf { it.episodeCount }
+        return found.page(
+            startIndex = startIndex,
+            limit = limit,
+            totalRecordCount = if (loadedSeasons == seasons.size) found.size else maxOf(found.size, counted),
+        )
     }
 
     /** [items] with the shows and movies in My List marked favorites, which lists from TMDB do not know. */
@@ -96,5 +172,25 @@ internal class BrowseCatalog(
             }
         }.toSet()
         return items.map { item -> if (item.id in favorites) item.markFavorite() else item }
+    }
+
+    /** The seasons in the show's own order, without the specials. */
+    private fun TitleDetail.regularSeasons(): List<SeasonSummary> = seasons.filter { it.number > 0 }
+
+    private fun TitleDetail.seasonItems(): List<SeasonItem> = seasons.map {
+        it.toJellyfinItem(
+            show = this,
+            images = images,
+        )
+    }
+
+    private suspend fun TitleDetail.episodeItems(season: Int): List<EpisodeItem> = core.episodes(
+        tmdbId = summary.tmdbId,
+        season = season,
+    ).orEmpty().map {
+        it.toJellyfinItem(
+            show = this,
+            images = images,
+        )
     }
 }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import nzbcast.jellyfin.FakeCore
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.id
+import nzbcast.jellyfin.browse.BrowseCatalog
 import nzbcast.jellyfin.browse.imageUrl
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.shared.EpisodeSummary
@@ -21,13 +22,17 @@ class ImageUrlTest {
         )
     }
     private val images = ItemImages()
+    private val catalog = BrowseCatalog(
+        core = core,
+        images = images,
+    )
     private val showId = ItemRef.Series(1).id()
 
     private fun imageUrl(
         signedIn: Boolean,
         kind: String = "Primary",
     ) = runBlocking {
-        core.imageUrl(
+        catalog.imageUrl(
             itemId = showId,
             kind = kind,
             signedIn = signedIn,
@@ -101,7 +106,7 @@ class ImageUrlTest {
         ).id()
 
         assertNull(
-            core.imageUrl(
+            catalog.imageUrl(
                 itemId = episodeId,
                 kind = "Primary",
                 signedIn = false,
@@ -110,7 +115,7 @@ class ImageUrlTest {
         )
         assertEquals(
             expected = "https://image.example/5.jpg",
-            actual = core.imageUrl(
+            actual = catalog.imageUrl(
                 itemId = seasonId,
                 kind = "Primary",
                 signedIn = true,
@@ -119,7 +124,7 @@ class ImageUrlTest {
         )
         assertEquals(
             expected = "https://image.example/still-5-1-1.jpg",
-            actual = core.imageUrl(
+            actual = catalog.imageUrl(
                 itemId = episodeId,
                 kind = "Primary",
                 signedIn = true,

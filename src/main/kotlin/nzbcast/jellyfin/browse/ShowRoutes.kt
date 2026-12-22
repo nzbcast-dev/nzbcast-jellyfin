@@ -48,3 +48,11 @@ internal fun Route.showRoutes(catalog: BrowseCatalog) {
         call.respondJellyfin(episodes.page(call))
     }
 }
+
+/** The item matching [isCurrent] with the ones either side of it; empty when none matches. */
+internal fun <T> List<T>.around(isCurrent: (T) -> Boolean): List<T> {
+    val index = indexOfFirst(isCurrent)
+    if (index < 0) return emptyList()
+
+    return subList(maxOf(0, index - 1), minOf(size, index + 2))
+}

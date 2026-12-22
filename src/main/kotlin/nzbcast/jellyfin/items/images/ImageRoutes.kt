@@ -6,6 +6,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
+import nzbcast.jellyfin.browse.BrowseCatalog
 import nzbcast.jellyfin.browse.imageUrl
 import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.jellyfin.http.JellyfinQuery
@@ -17,6 +18,7 @@ import nzbcast.jellyfin.http.query
 /** Pictures of items, as redirects to TMDB in the size asked for. */
 internal fun Route.imageRoutes(
     core: NzbCore,
+    catalog: BrowseCatalog,
     images: ItemImages,
 ) {
     suspend fun ApplicationCall.respondImage() {
@@ -26,7 +28,8 @@ internal fun Route.imageRoutes(
             headers = request.headers,
             query = request.queryParameters,
         )
-        val url = core.imageUrl(
+
+        val url = catalog.imageUrl(
             itemId = itemId,
             kind = kind,
             signedIn = core.isSignedIn(token),

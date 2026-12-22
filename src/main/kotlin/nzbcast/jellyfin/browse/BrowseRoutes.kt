@@ -36,6 +36,7 @@ internal fun Route.browseRoutes(
     )
     imageRoutes(
         core = core,
+        catalog = catalog,
         images = images,
     )
 }

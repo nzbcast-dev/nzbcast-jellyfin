@@ -12,19 +12,24 @@ import kotlin.test.assertEquals
 
 class EpisodePageTest {
     private val core = FakeCore()
-    private val show = core.addTitle(
-        type = MediaType.SHOW,
-        tmdbId = 1,
-        seasons = (1..3).map {
-            SeasonSummary(
-                number = it,
-                name = "Season $it",
-                episodeCount = 10,
-            )
-        },
+    private val catalog = BrowseCatalog(
+        core = core,
+        images = ItemImages(),
     )
 
     init {
+        core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 1,
+            seasons = (1..3).map {
+                SeasonSummary(
+                    number = it,
+                    name = "Season $it",
+                    episodeCount = 10,
+                )
+            },
+        )
+
         for (season in 1..3) {
             core.seasons[1 to season] = (1..10).map {
                 EpisodeSummary(
@@ -44,12 +49,11 @@ class EpisodePageTest {
         startIndex: Int,
         limit: Int?,
     ) = runBlocking {
-        core.episodePage(
-            show = show,
-            images = ItemImages(),
+        catalog.episodePage(
+            tmdbId = 1,
             startIndex = startIndex,
             limit = limit,
-        )
+        ) ?: error("The show is known")
     }
 
     @Test

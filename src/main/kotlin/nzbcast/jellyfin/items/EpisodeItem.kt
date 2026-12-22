@@ -83,7 +83,7 @@ internal fun EpisodeSummary.toJellyfinItem(
         seriesName = show.summary.name,
         seasonId = seasonId,
         overview = overview,
-        premiereDate = airDate?.let { "${it}T00:00:00.0000000Z" },
+        premiereDate = airDate?.let(::premiereDate),
         runTimeTicks = runTimeTicks,
         path = itemPath,
         imageTags = listOfNotNull(
@@ -110,6 +110,7 @@ internal fun EpisodeSummary.toJellyfinItem(
         userData = UserItemDataDto(
             key = id,
             played = watchedFraction >= 1.0,
+            lastPlayedDate = lastPlayedAt?.let(::jellyfinDateTime),
             playedPercentage = watchedFraction * 100,
             // The saved position, not a fraction of TMDB's runtime: the release played can be longer or shorter.
             playbackPositionTicks = if (watchedFraction < 1.0) {

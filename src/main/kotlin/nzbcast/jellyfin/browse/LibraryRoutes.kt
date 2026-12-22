@@ -21,7 +21,6 @@ import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.SeasonItem
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.page
-import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.TrendingList
 
@@ -111,37 +110,23 @@ internal suspend fun itemsPage(
             only = parent,
             started = true,
         ).filter { query.wants(it.kind) }
-        query.wantsFavorites -> core.myList().map { it.toJellyfinItem(images) }.filter { query.wants(it.kind) }
-        query.searchTerm != null -> {
-            val genreIds = core.resolveGenreIds(query)
-            if (query.wantsGenre && genreIds.isEmpty()) {
-                emptyList()
-            } else {
-                catalog.search(
-                    query = query.searchTerm,
-                    genreIds = genreIds,
-                    shows = query.wants(BaseItemKind.SERIES),
-                    movies = query.wants(BaseItemKind.MOVIE),
-                )
+        query.wantsFavorites -> catalog.favorites(query)
+        query.searchTerm != null || query.wantsGenre -> {
+            val titles = TitleLists(
+                core = core,
+                images = images,
+            )
+
+            query.titleOrder?.let { order ->
+                val page = titles.page(
+                    query = query,
+                    order = order,
+                ) ?: return null
+
+                return page.copy(items = catalog.withFavorites(page.items))
             }
-        }
-        query.wantsGenre -> {
-            val genreIds = core.resolveGenreIds(query)
-            when {
-                genreIds.isEmpty() -> emptyList()
-                parent == ItemRef.AnimeView -> if (query.titleTypes.isEmpty()) {
-                    emptyList()
-                } else {
-                    catalog.animeByGenres(genreIds)
-                }
-                else -> query.titleTypes.flatMap { type ->
-                    catalog.byGenres(
-                        type = type,
-                        genreIds = genreIds,
-                        anime = parent != ItemRef.ShowsView,
-                    )
-                }
-            }
+
+            titles.top(query) ?: return null
         }
         parent == null ||
             parent == ItemRef.ShowsView ||
@@ -169,11 +154,14 @@ internal suspend fun itemsPage(
         else -> emptyList()
     }
 
-    val filtered = catalog.withFavorites(found).applyItemQuery(
+    val listed = if (query.wantsDetails) catalog.withDetails(found) else found
+    val filtered = catalog.withFavorites(listed).applyItemQuery(
         excludeTypes = query.excludeTypes,
         excludeIds = query.excludeIds,
         isPlayed = query.isPlayed,
         filters = query.filters,
+        nameStartsWith = query.nameStartsWith,
+        nameLessThan = query.nameLessThan,
         sortBy = query.sortBy,
         sortOrder = query.sortOrder,
     )

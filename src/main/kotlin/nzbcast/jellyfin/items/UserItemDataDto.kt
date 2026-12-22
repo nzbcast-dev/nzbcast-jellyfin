@@ -9,6 +9,7 @@ internal data class UserItemDataDto(
     val itemId: String = key,
     val played: Boolean = false,
     val playCount: Int = if (played) 1 else 0,
+    val lastPlayedDate: String? = null,
     val playedPercentage: Double? = null,
     val playbackPositionTicks: Long = 0,
     val isFavorite: Boolean = false,

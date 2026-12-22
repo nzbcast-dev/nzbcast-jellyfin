@@ -14,10 +14,14 @@ import nzbcast.shared.MediaType
 import nzbcast.shared.Ratings
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 internal const val POSTER_ASPECT_RATIO = 2.0 / 3.0
 internal const val DEFAULT_CONTAINER = MediaContainer.MKV
 private const val FALLBACK_PATH_PART = "Item"
+private val DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSSS'Z'").withZone(ZoneOffset.UTC)
 
 /** A library item as Jellyfin describes one: a view, movie, series, season or episode. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -60,6 +64,13 @@ internal fun TitleDetail.toJellyfinItem(images: ItemImages): JellyfinItem = when
 }
 
 internal fun Ratings.communityRating(): Double? = imdbRating ?: tmdbPercent?.let { it / 10.0 }
+
+/** [date], as yyyy-MM-dd, in Jellyfin's date and time format. */
+internal fun premiereDate(date: String): String = "${date}T00:00:00.0000000Z"
+
+/** [epochMillis] in Jellyfin's date and time format. */
+internal fun jellyfinDateTime(epochMillis: Long): String =
+    DATE_TIME_FORMAT.format(Instant.ofEpochMilli(epochMillis))
 
 internal fun String.safePathPart(): String =
     replace(Regex("""[/\\:*?"<>|]"""), " ").trim().ifEmpty { FALLBACK_PATH_PART }

@@ -208,18 +208,18 @@ class BrowseQueryTest {
         assertEquals(
             expected = listOf("m2", "s1", "m1"),
             actual = items.applyItemQuery(
-                sortBy = ItemSortBy.PRODUCTION_YEAR,
+                sortBy = listOf(ItemSortBy.PRODUCTION_YEAR),
                 sortOrder = SortOrder.DESCENDING,
             ).map { it.id },
         )
         assertEquals(
             expected = listOf("m2", "s1", "m1"),
-            actual = items.applyItemQuery(sortBy = ItemSortBy.NAME).map { it.id },
+            actual = items.applyItemQuery(sortBy = listOf(ItemSortBy.NAME)).map { it.id },
         )
         assertEquals(
             expected = listOf("m1", "s1", "m2"),
             actual = items.applyItemQuery(
-                sortBy = ItemSortBy.COMMUNITY_RATING,
+                sortBy = listOf(ItemSortBy.COMMUNITY_RATING),
                 sortOrder = SortOrder.DESCENDING,
             ).map { it.id },
         )
@@ -402,12 +402,20 @@ class BrowseQueryTest {
             actual = catalog.trending(TrendingList.ANIME).map { (it as SeriesItem).parentId },
         )
 
-        val comedies = catalog.animeByGenres(listOf(16, 35)).map { it as SeriesItem }
+        core.byGenresResults[MediaType.SHOW to listOf(16, 35)] = listOf(anime.summary)
+        val comedies = itemsPage(
+            query = ItemsQuery(
+                parent = ItemRef.AnimeView,
+                genreNames = listOf("Animation", "Comedy"),
+            ),
+            core = core,
+            images = images,
+            catalog = catalog,
+        )?.items.orEmpty().map { it as SeriesItem }
         assertEquals(
             expected = listOf(ItemRef.Series(30).id() to library),
             actual = comedies.map { it.id to it.parentId },
         )
-        assertEquals(emptyList(), catalog.animeByGenres(listOf(999)))
     }
 
     @Test

@@ -6,12 +6,15 @@ import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.TitleKey
+import nzbcast.jellyfin.browse.query.ItemsQuery
 import nzbcast.jellyfin.id
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.EpisodeItem
 import nzbcast.jellyfin.items.JellyfinItem
 import nzbcast.jellyfin.items.JellyfinItemPage
+import nzbcast.jellyfin.items.MovieItem
 import nzbcast.jellyfin.items.SeasonItem
+import nzbcast.jellyfin.items.SeriesItem
 import nzbcast.jellyfin.items.animeView
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.libraryView
@@ -98,45 +101,78 @@ internal class BrowseCatalog(
         }
     }
 
-    /** The trending anime in every one of [genreIds]. Lists do not say a title's genres, so each is loaded in full. */
-    suspend fun animeByGenres(genreIds: List<Int>): List<JellyfinItem> {
-        val wanted = core.genres(MediaType.SHOW).orEmpty().filter { it.id in genreIds }.map { it.name }
-        if (wanted.size < genreIds.size) return emptyList()
-
-        val shows = coroutineScope {
-            core.trending(TrendingList.ANIME).orEmpty()
-                .map { async { core.title(it.titleKey()) } }
-                .awaitAll()
+    /** The My List titles in the library and genres [query] asks for. */
+    suspend fun favorites(query: ItemsQuery): List<JellyfinItem> {
+        val saved = core.myList().filter { it.type in query.titleTypes }.map { it.toJellyfinItem(images) }
+        val found = if (query.wantsGenre) {
+            inGenres(
+                items = saved,
+                genreIds = core.resolveGenreIds(query),
+            )
+        } else {
+            saved
         }
-        return shows.filterNotNull()
-            .filter { it.genres.containsAll(wanted) }
-            .map { it.toJellyfinItem(images) }
+
+        val library = query.parent
+        if (library != ItemRef.ShowsView && library != ItemRef.AnimeView) return found
+
+        // My List does not say which shows are anime.
+        return withDetails(found).filter { (it as? SeriesItem)?.parentId == library.id() }
     }
 
-    suspend fun byGenres(
+    /**
+     * [items] with each show and movie loaded in full, in parallel, for what lists leave out: genres, ratings and
+     * whether it was played. One TMDB cannot be reached for stays as it was.
+     */
+    suspend fun withDetails(items: List<JellyfinItem>): List<JellyfinItem> = coroutineScope {
+        items.map { item ->
+            async {
+                // Only an item built from full details has genres, even if none.
+                val listedOnly = when (item) {
+                    is MovieItem -> item.genres == null
+                    is SeriesItem -> item.genres == null
+                    else -> false
+                }
+                val key = if (listedOnly) itemRef(item.id)?.titleKey() else null
+
+                key?.let { core.title(it) }?.toJellyfinItem(images) ?: item
+            }
+        }.awaitAll()
+    }
+
+    /** The [items] in every one of [genreIds]. Lists do not say a title's genres, so each is loaded in full. */
+    private suspend fun inGenres(
+        items: List<JellyfinItem>,
+        genreIds: List<Int>,
+    ): List<JellyfinItem> {
+        if (genreIds.isEmpty()) return emptyList()
+
+        val movieGenres = genreNames(
+            type = MediaType.MOVIE,
+            genreIds = genreIds,
+        )
+        val showGenres = genreNames(
+            type = MediaType.SHOW,
+            genreIds = genreIds,
+        )
+
+        return withDetails(items).filter { item ->
+            when (item) {
+                is MovieItem -> movieGenres != null && item.genres.orEmpty().containsAll(movieGenres)
+                is SeriesItem -> showGenres != null && item.genres.orEmpty().containsAll(showGenres)
+                else -> false
+            }
+        }
+    }
+
+    /** The names of [genreIds]; null when [type] lacks one of them, so no title of that type is in them all. */
+    private suspend fun genreNames(
         type: MediaType,
         genreIds: List<Int>,
-        anime: Boolean,
-    ): List<JellyfinItem> = core.byGenres(
-        type = type,
-        genreIds = genreIds,
-        anime = anime,
-    ).orEmpty().map { it.toJellyfinItem(images) }
-
-    suspend fun search(
-        query: String,
-        genreIds: List<Int>,
-        shows: Boolean,
-        movies: Boolean,
-    ): List<JellyfinItem> = core.search(
-        query = query,
-        genreIds = genreIds,
-    ).orEmpty().mapNotNull { title ->
-        when (title.type) {
-            MediaType.SHOW -> title.toJellyfinItem(images).takeIf { shows }
-            MediaType.MOVIE -> title.toJellyfinItem(images).takeIf { movies }
-        }
-    }
+    ): List<String>? = core.genres(type).orEmpty()
+        .filter { it.id in genreIds }
+        .map { it.name }
+        .takeIf { it.size == genreIds.size }
 
     suspend fun movie(tmdbId: Int): TitleDetail? = core.title(
         TitleKey(

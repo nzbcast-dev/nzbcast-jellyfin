@@ -2,6 +2,7 @@ package nzbcast.jellyfin.items
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.JellyfinServer
 import nzbcast.jellyfin.TICKS_PER_MINUTE
@@ -26,10 +27,15 @@ internal data class MovieItem(
     override val name: String,
     val parentId: String = ItemRef.MoviesView.id(),
     val productionYear: Int? = null,
+    val premiereDate: String? = null,
     val overview: String? = null,
     val genres: List<String>? = null,
     val communityRating: Double? = null,
     val criticRating: Int? = null,
+    val officialRating: String? = null,
+    /** Only sorted by, not sent: a client would offer to list the studio's titles. */
+    @Transient
+    val studio: String? = null,
     val runTimeTicks: Long? = null,
     val mediaType: JellyfinMediaType = JellyfinMediaType.VIDEO,
     override val isFolder: Boolean = false,
@@ -60,6 +66,7 @@ internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
         id = id,
         name = name,
         productionYear = year,
+        premiereDate = releaseDate?.let(::premiereDate),
         path = itemPath,
         providerIds = mapOf(ProviderId.TMDB to tmdbId.toString()),
         imageTags = listOfNotNull(
@@ -95,6 +102,8 @@ internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
         genres = genres,
         communityRating = ratings.communityRating(),
         criticRating = ratings.rottenTomatoesPercent,
+        officialRating = officialRating,
+        studio = studio,
         runTimeTicks = runTimeTicks,
         backdropImageTags = listOfNotNull(
             images.put(
@@ -118,6 +127,7 @@ internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
         userData = UserItemDataDto(
             key = id,
             played = watched,
+            lastPlayedDate = lastPlayedAt?.let(::jellyfinDateTime),
             isFavorite = inMyList,
             playbackPositionTicks = (resumeSeconds * TICKS_PER_SECOND).toLong(),
             playedPercentage = runTimeTicks?.takeIf { it > 0 }?.let { resumeSeconds * TICKS_PER_SECOND * 100 / it },

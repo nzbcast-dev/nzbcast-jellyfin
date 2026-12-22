@@ -11,6 +11,8 @@ import nzbcast.jellyfin.id
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
+import nzbcast.shared.TitleOrder
+import nzbcast.shared.TitleSort
 import nzbcast.shared.TrendingList
 
 /**
@@ -30,7 +32,12 @@ internal data class ItemsQuery(
     val isFavorite: Boolean? = null,
     val genreIds: List<String> = emptyList(),
     val genreNames: List<String> = emptyList(),
-    val sortBy: ItemSortBy? = null,
+    /** The start of the names wanted, such as a letter. */
+    val nameStartsWith: String? = null,
+    /** Only names sorting before this; clients send `A` for the names that start with a digit or symbol. */
+    val nameLessThan: String? = null,
+    /** The sorts to apply, each settling the ties of the one before. */
+    val sortBy: List<ItemSortBy> = emptyList(),
     val sortOrder: SortOrder? = null,
     val startIndex: Int = 0,
     val limit: Int? = null,
@@ -40,6 +47,48 @@ internal data class ItemsQuery(
 
     val wantsGenre: Boolean
         get() = parent is ItemRef.Genre || genreIds.isNotEmpty() || genreNames.isNotEmpty()
+
+    /** Whether the answer depends on what lists of titles leave out, so each title has to be loaded in full. */
+    val wantsDetails: Boolean
+        get() = isPlayed != null ||
+            ItemFilter.IS_PLAYED in filters ||
+            ItemFilter.IS_UNPLAYED in filters ||
+            sortBy.any { it.needs == SortNeeds.DETAILS || (wantsFavorites && it.needs == SortNeeds.RELEASE_DATE) }
+
+    /**
+     * The order to page a genre or a search in, when TMDB can do all that is asked for; null when titles have to be
+     * filtered or sorted here. The sort name is what clients send unless the viewer picks a sort, and thousands of
+     * titles are of no use from A, so it gives the most popular first, or a search's best matches.
+     */
+    val titleOrder: TitleOrder?
+        get() {
+            val narrowed = isPlayed != null ||
+                filters.isNotEmpty() ||
+                excludeTypes.isNotEmpty() ||
+                excludeIds.isNotEmpty() ||
+                nameStartsWith != null ||
+                nameLessThan != null
+            if (narrowed) return null
+
+            val ascending = sortOrder != SortOrder.DESCENDING
+            return when (sortBy.firstOrNull()) {
+                null -> TitleOrder()
+                ItemSortBy.SORT_NAME -> TitleOrder().takeIf { ascending }
+                ItemSortBy.PREMIERE_DATE,
+                ItemSortBy.START_DATE,
+                ItemSortBy.DATE_CREATED,
+                ItemSortBy.PRODUCTION_YEAR -> TitleOrder(
+                    sort = TitleSort.RELEASE_DATE,
+                    ascending = ascending,
+                ).takeIf { searchTerm == null }
+                // Shows and movies would need the ratings themselves to go in one order.
+                ItemSortBy.COMMUNITY_RATING -> TitleOrder(
+                    sort = TitleSort.RATING,
+                    ascending = ascending,
+                ).takeIf { searchTerm == null && titleTypes.size == 1 }
+                else -> null
+            }
+        }
 
     /** The kinds of title to list, shows first; a library lists only its own kind. */
     val titleTypes: List<MediaType>
@@ -67,8 +116,14 @@ internal data class ItemsQuery(
     /** Whether a show's episodes are wanted all together and in show order, so a page needs only its own seasons. */
     val wantsPlainEpisodes: Boolean
         get() {
-            val inShowOrder = sortBy == null || (sortBy == ItemSortBy.SORT_NAME && sortOrder != SortOrder.DESCENDING)
-            val unfiltered = isPlayed == null && filters.isEmpty() && excludeIds.isEmpty()
+            val inShowOrder = sortBy.isEmpty() || (
+                sortBy.first() in SHOW_ORDER_SORTS && sortOrder != SortOrder.DESCENDING
+            )
+            val unfiltered = isPlayed == null &&
+                filters.isEmpty() &&
+                excludeIds.isEmpty() &&
+                nameStartsWith == null &&
+                nameLessThan == null
 
             return inShowOrder && unfiltered && BaseItemKind.EPISODE !in excludeTypes
         }
@@ -92,11 +147,16 @@ internal fun ApplicationCall.itemsQuery(): ItemsQuery = ItemsQuery(
     isFavorite = query(JellyfinQuery.IS_FAVORITE)?.toBooleanStrictOrNull(),
     genreIds = genreValues(JellyfinQuery.GENRE_IDS),
     genreNames = genreValues(JellyfinQuery.GENRES),
-    sortBy = queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse),
-    sortOrder = query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse),
+    nameStartsWith = query(JellyfinQuery.NAME_STARTS_WITH)?.ifEmpty { null },
+    nameLessThan = query(JellyfinQuery.NAME_LESS_THAN)?.ifEmpty { null },
+    sortBy = queryValues(JellyfinQuery.SORT_BY).mapNotNull(ItemSortBy::parse),
+    sortOrder = queryValues(JellyfinQuery.SORT_ORDER).firstNotNullOfOrNull(SortOrder::parse),
     startIndex = startIndex(),
     limit = limit(),
 )
+
+/** The sorts that put a show's episodes in show order. */
+private val SHOW_ORDER_SORTS = setOf(ItemSortBy.SORT_NAME, ItemSortBy.AIRED_EPISODE_ORDER)
 
 /** Genre lists may also be separated by `|`. */
 private fun ApplicationCall.genreValues(name: String): List<String> = queryValues(name)

@@ -14,6 +14,8 @@ internal object JellyfinQuery {
     const val GENRES = "Genres"
     const val GENRE_IDS = "GenreIds"
     const val IDS = "Ids"
+    const val NAME_STARTS_WITH = "NameStartsWith"
+    const val NAME_LESS_THAN = "NameLessThan"
     const val SORT_BY = "SortBy"
     const val SORT_ORDER = "SortOrder"
     const val START_INDEX = "StartIndex"

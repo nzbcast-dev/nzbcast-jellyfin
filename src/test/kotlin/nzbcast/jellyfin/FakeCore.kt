@@ -4,6 +4,7 @@ import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
 import nzbcast.api.ProbedMedia
 import nzbcast.api.TrackChoice
+import nzbcast.shared.AnimeFilter
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.Genre
 import nzbcast.shared.MediaType
@@ -17,6 +18,8 @@ import nzbcast.shared.SeasonSummary
 import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.Source
 import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleList
+import nzbcast.shared.TitleOrder
 import nzbcast.shared.TitleSummary
 import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
@@ -57,14 +60,18 @@ internal class FakeCore : NzbCore {
         anime: Boolean = false,
         backdropUrl: String? = null,
         similar: List<TitleSummary> = emptyList(),
+        name: String = "Title $tmdbId",
+        imdbRating: Double? = null,
+        releaseDate: String? = null,
     ): TitleDetail {
         val detail = TitleDetail(
             summary = TitleSummary(
                 tmdbId = tmdbId,
                 type = type,
-                name = "Title $tmdbId",
+                name = name,
                 year = 2020,
                 posterUrl = "https://image.example/$tmdbId.jpg",
+                releaseDate = releaseDate,
             ),
             overview = "",
             runtimeMinutes = 60,
@@ -74,7 +81,7 @@ internal class FakeCore : NzbCore {
             imdbId = null,
             ratings = Ratings(
                 rottenTomatoesPercent = null,
-                imdbRating = null,
+                imdbRating = imdbRating,
             ),
             similar = similar,
             seasons = seasons,
@@ -141,15 +148,34 @@ internal class FakeCore : NzbCore {
     override suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
-        anime: Boolean,
-    ): Outcome<List<TitleSummary>> = Outcome.Ok(
-        byGenresResults[type to genreIds].orEmpty().filter { anime || details[it.type to it.tmdbId]?.anime != true },
-    )
+        anime: AnimeFilter,
+        order: TitleOrder,
+        count: Int,
+    ): Outcome<TitleList> {
+        val found = byGenresResults[type to genreIds].orEmpty().filter { title ->
+            val isAnime = details[title.type to title.tmdbId]?.anime == true
+            when (anime) {
+                AnimeFilter.INCLUDED -> true
+                AnimeFilter.EXCLUDED -> !isAnime
+                AnimeFilter.ONLY -> isAnime
+            }
+        }
+        return Outcome.Ok(found.first(count))
+    }
 
     override suspend fun search(
         query: String,
+        type: MediaType?,
         genreIds: List<Int>,
-    ): Outcome<List<TitleSummary>> = Outcome.Ok(searchResults[query to genreIds].orEmpty())
+        count: Int,
+    ): Outcome<TitleList> = Outcome.Ok(
+        searchResults[query to genreIds].orEmpty().filter { type == null || it.type == type }.first(count),
+    )
+
+    private fun List<TitleSummary>.first(count: Int): TitleList = TitleList(
+        titles = take(count),
+        total = size,
+    )
 
     override suspend fun recordProgress(report: ProgressReport) = Unit
 

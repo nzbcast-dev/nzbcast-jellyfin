@@ -2,8 +2,10 @@ package nzbcast.jellyfin.items
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.JellyfinServer
+import nzbcast.jellyfin.TICKS_PER_MINUTE
 import nzbcast.jellyfin.id
 import nzbcast.jellyfin.items.images.ImageType
 import nzbcast.jellyfin.items.images.ItemImages
@@ -21,10 +23,17 @@ internal data class SeriesItem(
     override val name: String,
     val parentId: String = ItemRef.ShowsView.id(),
     val productionYear: Int? = null,
+    val premiereDate: String? = null,
     val overview: String? = null,
     val genres: List<String>? = null,
     val communityRating: Double? = null,
     val criticRating: Int? = null,
+    val officialRating: String? = null,
+    /** Only sorted by, not sent: a client would offer to list the studio's titles. */
+    @Transient
+    val studio: String? = null,
+    val dateLastMediaAdded: String? = null,
+    val runTimeTicks: Long? = null,
     val childCount: Int? = null,
     override val isFolder: Boolean = true,
     override val serverId: String = JellyfinServer.ID,
@@ -47,6 +56,7 @@ internal fun TitleSummary.toSeriesItem(images: ItemImages): SeriesItem {
         id = id,
         name = name,
         productionYear = year,
+        premiereDate = releaseDate?.let(::premiereDate),
         providerIds = mapOf(ProviderId.TMDB to tmdbId.toString()),
         imageTags = listOfNotNull(
             images.put(
@@ -70,6 +80,10 @@ internal fun TitleDetail.toSeriesItem(images: ItemImages): SeriesItem {
         genres = genres,
         communityRating = ratings.communityRating(),
         criticRating = ratings.rottenTomatoesPercent,
+        officialRating = officialRating,
+        studio = studio,
+        dateLastMediaAdded = latestEpisodeDate?.let(::premiereDate),
+        runTimeTicks = runtimeMinutes?.let { it * TICKS_PER_MINUTE },
         childCount = seasons.count { it.number > 0 },
         backdropImageTags = listOfNotNull(
             images.put(
@@ -89,6 +103,7 @@ internal fun TitleDetail.toSeriesItem(images: ItemImages): SeriesItem {
         userData = UserItemDataDto(
             key = id,
             played = watched,
+            lastPlayedDate = lastPlayedAt?.let(::jellyfinDateTime),
             isFavorite = inMyList,
         ),
     )

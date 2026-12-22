@@ -13,6 +13,10 @@ Everything comes from TMDB, and item IDs encode the TMDB ID, so there's no local
 What's wired up right now:
 
 - Trending shows, movies, and anime as three libraries, plus genre browsing and filtering, search, and similar titles
+- Genres and search load more as you scroll. TMDB can't sort everything, so by default you get the most popular first;
+  sorts it lacks (like name or runtime) cover the 100 to 200 most popular matches
+- Filtering a library by first letter, played, unplayed, or Favorites, and sorting it by any option Swiftfin offers
+  (music and live TV ones go by name)
 - Anime shows get their own library, drawn from Crunchyroll, Netflix, Hulu, and Prime Video in your region
 - Home suggestions from your watch history and Favorites, filled in with trending titles
 - Continue Watching (Resume), Next Up, and removing titles from Resume

@@ -2,8 +2,8 @@ package nzbcast.jellyfin.browse.search
 
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
+import nzbcast.api.Outcome
 import nzbcast.jellyfin.browse.BrowsePath
-import nzbcast.jellyfin.browse.orEmpty
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.limit
@@ -25,7 +25,7 @@ internal fun Route.searchRoutes(
         val includeTypes = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet()
         val excludeTypes = call.queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet()
 
-        val hints = core.search(term).orEmpty()
+        val hints = (core.search(term) as? Outcome.Ok)?.value?.titles.orEmpty()
             .map { it.toSearchHint(images) }
             .filter { includeTypes.isEmpty() || it.type in includeTypes }
             .filter { it.type !in excludeTypes }

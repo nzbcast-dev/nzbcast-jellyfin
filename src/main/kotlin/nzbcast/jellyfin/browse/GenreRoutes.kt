@@ -25,8 +25,8 @@ import nzbcast.shared.Genre
 /** TMDB's genres: as a list, by name, and as what a library can be filtered by. */
 internal fun Route.genreRoutes(core: NzbCore) {
     jellyfinGet(BrowsePath.GENRES) {
-        val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
-        val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
+        val sortBy = call.queryValues(JellyfinQuery.SORT_BY).mapNotNull(ItemSortBy::parse)
+        val sortOrder = call.queryValues(JellyfinQuery.SORT_ORDER).firstNotNullOfOrNull(SortOrder::parse)
 
         val genres = core.genresFor(call)
             .map(Genre::toGenreItem)

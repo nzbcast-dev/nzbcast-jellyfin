@@ -111,11 +111,11 @@ class EpisodeListTest {
 
     @Test
     fun `the name sorts by title and the sort name by show order`() {
-        val bySortName = episodes.copy(sortBy = ItemSortBy.SORT_NAME)
+        val bySortName = episodes.copy(sortBy = listOf(ItemSortBy.SORT_NAME))
 
         assertEquals(
             expected = listOf("Alpha", "Bravo", "Charlie", "Delta"),
-            actual = names(episodes.copy(sortBy = ItemSortBy.NAME)),
+            actual = names(episodes.copy(sortBy = listOf(ItemSortBy.NAME))),
         )
         assertEquals(listOf("Delta", "Alpha", "Charlie", "Bravo"), names(bySortName))
         assertEquals(
@@ -132,7 +132,7 @@ class EpisodeListTest {
 
     @Test
     fun `random order shuffles every season's episodes`() {
-        val shuffled = episodes.copy(sortBy = ItemSortBy.RANDOM)
+        val shuffled = episodes.copy(sortBy = listOf(ItemSortBy.RANDOM))
         val orders = List(50) { names(shuffled) }
 
         assertEquals(setOf(setOf("Alpha", "Bravo", "Charlie", "Delta")), orders.map { it.toSet() }.toSet())
@@ -142,7 +142,7 @@ class EpisodeListTest {
     @Test
     fun `show order loads only the seasons the page needs`() {
         val firstPage = episodes.copy(
-            sortBy = ItemSortBy.SORT_NAME,
+            sortBy = listOf(ItemSortBy.SORT_NAME),
             sortOrder = SortOrder.ASCENDING,
             limit = 1,
         )

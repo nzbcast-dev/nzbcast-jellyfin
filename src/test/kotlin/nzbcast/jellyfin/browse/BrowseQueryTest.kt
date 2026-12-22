@@ -409,4 +409,44 @@ class BrowseQueryTest {
         )
         assertEquals(emptyList(), catalog.animeByGenres(listOf(999)))
     }
+
+    @Test
+    fun `a genre narrows a search, and leaves anime out of the shows library only`() = runBlocking {
+        val show = core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 40,
+        ).summary
+        val anime = core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 41,
+            anime = true,
+        ).summary
+        core.genresByType[MediaType.SHOW] = listOf(Genre(id = 16, name = "Animation"))
+        core.byGenresResults[MediaType.SHOW to listOf(16)] = listOf(show, anime)
+        core.searchResults["title" to emptyList()] = listOf(show, anime)
+        core.searchResults["title" to listOf(16)] = listOf(show)
+        val animation = ItemsQuery(genreNames = listOf("Animation"))
+
+        assertEquals(listOf("Title 40", "Title 41"), names(animation))
+        assertEquals(listOf("Title 40"), names(animation.copy(parent = ItemRef.ShowsView)))
+        assertEquals(listOf("Title 40", "Title 41"), names(ItemsQuery(searchTerm = "title")))
+        assertEquals(listOf("Title 40"), names(animation.copy(searchTerm = "title")))
+        assertEquals(
+            expected = emptyList(),
+            actual = names(
+                ItemsQuery(
+                    searchTerm = "title",
+                    genreNames = listOf("Unknown"),
+                ),
+            ),
+        )
+        assertEquals(emptyList(), names(animation.copy(onlyUnknownTypes = true)))
+    }
+
+    private suspend fun names(query: ItemsQuery): List<String>? = itemsPage(
+        query = query,
+        core = core,
+        images = images,
+        catalog = catalog,
+    )?.items?.map { it.name }
 }

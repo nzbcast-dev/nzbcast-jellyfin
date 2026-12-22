@@ -116,16 +116,22 @@ internal class BrowseCatalog(
     suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
+        anime: Boolean,
     ): List<JellyfinItem> = core.byGenres(
         type = type,
         genreIds = genreIds,
+        anime = anime,
     ).orEmpty().map { it.toJellyfinItem(images) }
 
     suspend fun search(
         query: String,
+        genreIds: List<Int>,
         shows: Boolean,
         movies: Boolean,
-    ): List<JellyfinItem> = core.search(query).orEmpty().mapNotNull { title ->
+    ): List<JellyfinItem> = core.search(
+        query = query,
+        genreIds = genreIds,
+    ).orEmpty().mapNotNull { title ->
         when (title.type) {
             MediaType.SHOW -> title.toJellyfinItem(images).takeIf { shows }
             MediaType.MOVIE -> title.toJellyfinItem(images).takeIf { movies }

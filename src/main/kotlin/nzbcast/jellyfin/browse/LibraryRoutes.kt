@@ -112,11 +112,19 @@ internal suspend fun itemsPage(
             started = true,
         ).filter { query.wants(it.kind) }
         query.wantsFavorites -> core.myList().map { it.toJellyfinItem(images) }.filter { query.wants(it.kind) }
-        query.searchTerm != null -> catalog.search(
-            query = query.searchTerm,
-            shows = query.wants(BaseItemKind.SERIES),
-            movies = query.wants(BaseItemKind.MOVIE),
-        )
+        query.searchTerm != null -> {
+            val genreIds = core.resolveGenreIds(query)
+            if (query.wantsGenre && genreIds.isEmpty()) {
+                emptyList()
+            } else {
+                catalog.search(
+                    query = query.searchTerm,
+                    genreIds = genreIds,
+                    shows = query.wants(BaseItemKind.SERIES),
+                    movies = query.wants(BaseItemKind.MOVIE),
+                )
+            }
+        }
         query.wantsGenre -> {
             val genreIds = core.resolveGenreIds(query)
             when {
@@ -130,6 +138,7 @@ internal suspend fun itemsPage(
                     catalog.byGenres(
                         type = type,
                         genreIds = genreIds,
+                        anime = parent != ItemRef.ShowsView,
                     )
                 }
             }

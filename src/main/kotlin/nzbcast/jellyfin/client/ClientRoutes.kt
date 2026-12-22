@@ -45,9 +45,6 @@ internal fun Route.clientRoutes() {
     jellyfinGet(ClientPath.COUNTRIES) { call.respondJellyfin(emptyList<String>()) }
     jellyfinGet(ClientPath.PARENTAL_RATINGS) { call.respondJellyfin(emptyList<String>()) }
 
-    jellyfinGet(ClientPath.ITEM_FILTERS) { call.respondJellyfin(ItemFilters()) }
-    jellyfinGet(ClientPath.ITEM_FILTERS_2) { call.respondJellyfin(ItemFilters()) }
-
     jellyfinGet(ClientPath.BRANDING_CONFIGURATION) { call.respondJellyfin(BrandingConfiguration()) }
     jellyfinGet(ClientPath.BRANDING_CSS) {
         call.respondText(

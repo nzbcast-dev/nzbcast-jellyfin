@@ -13,11 +13,15 @@ import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
 import nzbcast.shared.TrendingList
 
-/** What a client asks `/Items` for. Values it sends that are not known are left out. */
+/**
+ * What a client asks `/Items` for. Values it sends that are not known are left out; [onlyUnknownTypes] is set when
+ * that leaves none of the item types it named, such as music videos, so nothing matches.
+ */
 internal data class ItemsQuery(
     val parent: ItemRef? = null,
     val ids: List<String> = emptyList(),
     val types: List<BaseItemKind> = emptyList(),
+    val onlyUnknownTypes: Boolean = false,
     val excludeTypes: Set<BaseItemKind> = emptySet(),
     val excludeIds: Set<String> = emptySet(),
     val searchTerm: String? = null,
@@ -70,16 +74,19 @@ internal data class ItemsQuery(
         }
 
     /** Whether items of [kind] are asked for; naming no types asks for all of them. */
-    fun wants(kind: BaseItemKind): Boolean = types.isEmpty() || kind in types
+    fun wants(kind: BaseItemKind): Boolean = !onlyUnknownTypes && (types.isEmpty() || kind in types)
 }
 
 internal fun ApplicationCall.itemsQuery(): ItemsQuery = ItemsQuery(
     parent = query(JellyfinQuery.PARENT_ID)?.let(::itemRef),
     ids = queryValues(JellyfinQuery.IDS),
     types = queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse),
+    onlyUnknownTypes = queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).let { names ->
+        names.isNotEmpty() && names.all { BaseItemKind.parse(it) == null }
+    },
     excludeTypes = queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet(),
     excludeIds = queryValues(JellyfinQuery.EXCLUDE_ITEM_IDS).mapNotNull { itemRef(it)?.id() }.toSet(),
-    searchTerm = query(JellyfinQuery.SEARCH_TERM),
+    searchTerm = query(JellyfinQuery.SEARCH_TERM)?.takeIf { it.isNotBlank() },
     filters = queryValues(JellyfinQuery.FILTERS).mapNotNull(ItemFilter::parse).toSet(),
     isPlayed = query(JellyfinQuery.IS_PLAYED)?.toBooleanStrictOrNull(),
     isFavorite = query(JellyfinQuery.IS_FAVORITE)?.toBooleanStrictOrNull(),

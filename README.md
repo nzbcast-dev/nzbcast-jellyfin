@@ -12,7 +12,7 @@ Everything comes from TMDB, and item IDs encode the TMDB ID, so there's no local
 
 What's wired up right now:
 
-- Trending shows, movies, and anime as three libraries, plus genre browsing, search, and similar titles
+- Trending shows, movies, and anime as three libraries, plus genre browsing and filtering, search, and similar titles
 - Anime shows get their own library, drawn from Crunchyroll, Netflix, Hulu, and Prime Video in your region
 - Home suggestions from your watch history and Favorites, filled in with trending titles
 - Continue Watching (Resume), Next Up, and removing titles from Resume

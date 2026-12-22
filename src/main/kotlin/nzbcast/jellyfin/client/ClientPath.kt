@@ -13,8 +13,6 @@ internal object ClientPath {
     const val THEME_MEDIA = "/Items/{itemId}/ThemeMedia"
     const val THEME_SONGS = "/Items/{itemId}/ThemeSongs"
     const val THEME_VIDEOS = "/Items/{itemId}/ThemeVideos"
-    const val ITEM_FILTERS = "/Items/Filters"
-    const val ITEM_FILTERS_2 = "/Items/Filters2"
     const val PERSONS = "/Persons"
     const val STUDIOS = "/Studios"
     const val YEARS = "/Years"

@@ -1,10 +1,12 @@
 package nzbcast.jellyfin.system
 
+import nzbcast.jellyfin.browse.ItemFilters
+import nzbcast.jellyfin.browse.LegacyItemFilters
+import nzbcast.jellyfin.browse.NamedId
 import nzbcast.jellyfin.browse.search.SearchHint
 import nzbcast.jellyfin.client.BrandingConfiguration
 import nzbcast.jellyfin.client.DisplayPreferences
 import nzbcast.jellyfin.client.ItemCounts
-import nzbcast.jellyfin.client.ItemFilters
 import nzbcast.jellyfin.client.ThemeMediaResult
 import nzbcast.jellyfin.http.JellyfinJson
 import nzbcast.jellyfin.items.types.BaseItemKind
@@ -44,10 +46,23 @@ class SystemAndClientModelsTest {
         assertTrue(""""ThemeVideosResult":{"Items":[],"TotalRecordCount":0,"StartIndex":0}""" in themeJson, themeJson)
         assertTrue(""""ThemeSongsResult":{"Items":[],"TotalRecordCount":0,"StartIndex":0}""" in themeJson, themeJson)
 
-        val filtersJson = JellyfinJson.encodeToString(ItemFilters())
+        val filtersJson = JellyfinJson.encodeToString(
+            ItemFilters(
+                genres = listOf(
+                    NamedId(
+                        name = "Comedy",
+                        id = "genre-1",
+                    ),
+                ),
+            ),
+        )
 
-        assertTrue(""""Genres":[]""" in filtersJson, filtersJson)
+        assertTrue(""""Genres":[{"Name":"Comedy","Id":"genre-1"}]""" in filtersJson, filtersJson)
         assertTrue(""""Tags":[]""" in filtersJson, filtersJson)
+
+        val legacyFiltersJson = JellyfinJson.encodeToString(LegacyItemFilters(genres = listOf("Comedy")))
+
+        assertTrue(""""Genres":["Comedy"]""" in legacyFiltersJson, legacyFiltersJson)
 
         val brandingJson = JellyfinJson.encodeToString(BrandingConfiguration())
 

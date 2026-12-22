@@ -52,13 +52,13 @@ Packages are grouped by feature. Each feature package holds its routes together 
   `items/images` holds TMDB image URLs per item. `items` never imports `browse`, and of `playback` only
   `playback/source`, which does not import `items` back.
 - `browse`: `BrowseRoutes` mounts the browsing routes: `LibraryRoutes` (trending shows, movies and anime as three
-  libraries, item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
-  `SimilarRoutes`, `ImageRoutes`, and the search routes. `BrowseCatalog` holds the titles, seasons and episodes they
-  list, as Jellyfin items, and looks up one item (`ItemLookup`: found, missing, or TMDB unavailable). `GenreFiltering`
-  and `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes`
-  (Resume and Next Up from the viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds
-  `ItemsQuery` (an `/Items` request, parsed once) and its filter and sort vocabulary; `browse/search` holds
-  `SearchRoutes` and search hints.
+  libraries, item filters, latest, one item and its ancestors), `GenreRoutes` (genres, and the filters a library
+  offers), `ShowRoutes` (seasons and episodes), `SimilarRoutes`, `ImageRoutes`, and the search routes. `BrowseCatalog`
+  holds the titles, seasons and episodes they list, as Jellyfin items, and looks up one item (`ItemLookup`: found,
+  missing, or TMDB unavailable). `GenreFiltering` and `ItemFiltering` apply what a list request asks for;
+  `ItemImageUrl` finds an item's picture. `ContinueRoutes` (Resume and Next Up from the viewer's progress) and
+  `SuggestionsRoutes` are mounted on their own. `browse/query` holds `ItemsQuery` (an `/Items` request, parsed once)
+  and its filter and sort vocabulary; `browse/search` holds `SearchRoutes` and search hints.
 - `userdata`: `UserDataRoutes`, and `UserMarks`, which reads and changes the marks: favorites as My List, and played.
 - `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo asks for a `PlayableRelease` (picked, probed, and with
   the tracks wanted), and playback is redirected to its stream. One release is held per title, so the probe, playback

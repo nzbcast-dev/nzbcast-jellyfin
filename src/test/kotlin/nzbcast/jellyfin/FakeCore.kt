@@ -28,6 +28,7 @@ internal class FakeCore : NzbCore {
     val trendingByList = mutableMapOf<TrendingList, List<TitleSummary>>()
     val genresByType = mutableMapOf<MediaType, List<Genre>>()
     val byGenresResults = mutableMapOf<Pair<MediaType, List<Int>>, List<TitleSummary>>()
+    val searchResults = mutableMapOf<Pair<String, List<Int>>, List<TitleSummary>>()
     var started = listOf<TitleSummary>()
     var saved = listOf<TitleSummary>()
     var streaming = true
@@ -140,9 +141,15 @@ internal class FakeCore : NzbCore {
     override suspend fun byGenres(
         type: MediaType,
         genreIds: List<Int>,
-    ): Outcome<List<TitleSummary>> = Outcome.Ok(byGenresResults[type to genreIds].orEmpty())
+        anime: Boolean,
+    ): Outcome<List<TitleSummary>> = Outcome.Ok(
+        byGenresResults[type to genreIds].orEmpty().filter { anime || details[it.type to it.tmdbId]?.anime != true },
+    )
 
-    override suspend fun search(query: String): Outcome<List<TitleSummary>> = Outcome.Ok(emptyList())
+    override suspend fun search(
+        query: String,
+        genreIds: List<Int>,
+    ): Outcome<List<TitleSummary>> = Outcome.Ok(searchResults[query to genreIds].orEmpty())
 
     override suspend fun recordProgress(report: ProgressReport) = Unit
 

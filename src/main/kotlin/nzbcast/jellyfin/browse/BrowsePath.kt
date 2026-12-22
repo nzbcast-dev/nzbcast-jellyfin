@@ -8,6 +8,8 @@ internal object BrowsePath {
     const val ANCESTORS = "/Items/{itemId}/Ancestors"
     const val GENRES = "/Genres"
     const val GENRE = "/Genres/{name}"
+    const val LEGACY_ITEM_FILTERS = "/Items/Filters"
+    const val ITEM_FILTERS = "/Items/Filters2"
     const val SEARCH_HINTS = "/Search/Hints"
     const val SEASONS = "/Shows/{seriesId}/Seasons"
     const val EPISODES = "/Shows/{seriesId}/Episodes"

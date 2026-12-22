@@ -86,6 +86,20 @@ The build needs the server checked out beside this repo as `../nzbcast-server`: 
 as a composite build and takes `nzbcast:server` from its `:server` project. A `usenet-kotlin` checkout beside
 them is used too, when present.
 
+### lint
+
+After changing Kotlin, and before calling the work done or committing it:
+
+1. Lint every changed file with the IDE's inspections: `lint_files` (`jetbrains` MCP server), or
+   `ide_project_diagnostics` on `src` (`intellij-index`) after a wide change. Sync first with `ide_sync_files`.
+   Trust an empty result only when every file was analyzed: no `timedOut` or `notAnalyzedReason`, `complete` true.
+2. Fix every `ERROR` and `WARNING`, except "never used" ones, which are fine to leave: enums list every value Jellyfin
+   defines. Never add `@Suppress`.
+3. Read each `WEAK WARNING` as a suggestion: take it when the code reads better, and otherwise leave it.
+4. When the IDE is not connected, say the lint did not run.
+
+The build fails on compiler warnings (`allWarningsAsErrors`), so those are caught without the IDE too.
+
 ## Architecture decisions
 
 Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a design.

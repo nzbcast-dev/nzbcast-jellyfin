@@ -4,7 +4,10 @@ plugins {
     application
 }
 
-kotlin { jvmToolchain(17) }
+kotlin {
+    jvmToolchain(17)
+    compilerOptions { allWarningsAsErrors = true }
+}
 
 // Named server, so it installs where the server always has: ~/nzbcast/server on the box, /opt/nzbcast/server with
 // install.sh, both started as bin/server.

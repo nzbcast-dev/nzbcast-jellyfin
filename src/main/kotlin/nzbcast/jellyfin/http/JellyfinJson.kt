@@ -7,7 +7,7 @@ import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
@@ -36,7 +36,7 @@ internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T =
 
 /** The body as text, refused with 413 past [MAX_BODY_BYTES] rather than read into memory whole. */
 internal suspend fun ByteReadChannel.readSmallText(): String {
-    val body = readRemaining(MAX_BODY_BYTES + 1).readByteArray()
+    val body = readBuffer(MAX_BODY_BYTES + 1).readByteArray()
     if (body.size > MAX_BODY_BYTES) throw PayloadTooLargeException(MAX_BODY_BYTES)
     return body.decodeToString()
 }

@@ -198,23 +198,21 @@ internal suspend fun NzbCore.userData(
         is ItemRef.Movie -> title.toJellyfinItem(images).userData
         is ItemRef.Series -> title.toJellyfinItem(images).userData
         is ItemRef.Season -> title.seasons.firstOrNull { it.number == ref.season }
-            ?.let {
-                it.toJellyfinItem(
-                    show = title,
-                    images = images,
-                ).userData
-            }
+            ?.toJellyfinItem(
+                show = title,
+                images = images,
+            )?.userData
         is ItemRef.Episode -> {
             val episodes = episodes(
                 tmdbId = ref.tmdbId,
                 season = ref.season,
             ) as? Outcome.Ok ?: return null
-            episodes.value.firstOrNull { it.number == ref.episode }?.let {
-                it.toJellyfinItem(
+
+            episodes.value.firstOrNull { it.number == ref.episode }
+                ?.toJellyfinItem(
                     show = title,
                     images = images,
-                ).userData
-            }
+                )?.userData
         }
         else -> null
     } ?: unmarked

@@ -78,7 +78,8 @@ The server and user ids are fixed (`JellyfinServer`), since there is one server 
 ## Commands
 
 ```bash
-./gradlew test                          # tests
+./gradlew check                         # tests and detekt
+./gradlew detekt                        # only the style and package rules in detekt.yml
 ./gradlew run                           # run locally; set the variables from the server's Settings.kt first
 ./gradlew deploy -Phost=user@host       # build, then deploy.sh: copy the app to the box
 ./deploy.sh user@host                   # the same without Gradle in front; restarts nzbcast-server
@@ -101,7 +102,9 @@ After changing Kotlin, and before calling the work done or committing it:
 3. Read each `WEAK WARNING` as a suggestion: take it when the code reads better, and otherwise leave it.
 4. When the IDE is not connected, say the lint did not run.
 
-The build fails on compiler warnings (`allWarningsAsErrors`), so those are caught without the IDE too.
+The build fails on compiler warnings (`allWarningsAsErrors`), and `./gradlew check` on detekt findings, so those are
+caught without the IDE too. `detekt.yml` lists the only detekt rules that run. A style or package rule goes there, never
+in a unit test; one detekt does not have is written in `lint-rules`.
 
 ## Architecture decisions
 
@@ -119,7 +122,7 @@ Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a desi
 
 - Commit messages are one plain sentence describing the user-visible effect. One topic per commit.
 - One top-level type per file.
-- A `when` branch with several conditions keeps its arrow on the line of the last one (`CodeStyleTest` checks).
+- A `when` branch with several conditions keeps its arrow on the line of the last one (detekt checks).
 - Separate the code in a body into logical chunks with blank lines: guards, setup, the work, the result.
 - No magic strings: encode fixed protocol values, route paths, query/path parameter names, and container tokens as
   constants or enums.

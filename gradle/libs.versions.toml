@@ -2,12 +2,16 @@
 kotlin = "2.5.0"
 ktor = "3.6.2"
 serialization = "1.13.0"
+# An alpha, since the last stable detekt is built for a much older Kotlin. Each release supports one Kotlin version.
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
 
 [plugins]
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

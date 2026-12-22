@@ -13,6 +13,8 @@ dependencyResolutionManagement {
     }
 }
 
+include("lint-rules")
+
 // The server, nzbcast:server, comes from its checkout beside this repo (../nzbcast-server).
 includeBuild("../nzbcast-server") {
     dependencySubstitution {

@@ -1,0 +1,18 @@
+# Only the rules listed here run. A rule can be listed more than once with a /name after it.
+style:
+  ForbiddenImport/items:
+    active: true
+    includes: ['**/main/**/jellyfin/items/**']
+    forbiddenImports:
+      - value: 'nzbcast.jellyfin.browse.*'
+        reason: 'browse is built on items, so items must not import it back.'
+  ForbiddenImport/playbackModels:
+    active: true
+    includes: ['**/main/**/jellyfin/playback/source/**', '**/main/**/jellyfin/playback/stream/**']
+    forbiddenImports:
+      - value: 'nzbcast.jellyfin.items.*'
+        reason: 'items is built on the playback models, so they must not import it back.'
+
+nzbcast:
+  WhenArrowOnOwnLine:
+    active: true

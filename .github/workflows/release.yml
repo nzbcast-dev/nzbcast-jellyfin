@@ -20,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # The server builds from its main branch beside this repo; usenet-kotlin resolves from Maven Central.
       - run: git clone --quiet --depth 1 https://github.com/nzbcast-dev/nzbcast-server.git ../nzbcast-server
-      - run: ./gradlew test installDist
+      - run: ./gradlew check installDist
       # Names carry no version, so install.sh finds the latest under releases/latest/download.
       - run: |
           tar czf nzbcast-server.tar.gz -C build/install server

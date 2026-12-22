@@ -77,6 +77,7 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
                     picked = picked,
                 )
                 socketRoutes()
+
                 if (basePath.isNotEmpty()) unansweredFallback()
             }
             if (basePath.isEmpty()) unansweredFallback()

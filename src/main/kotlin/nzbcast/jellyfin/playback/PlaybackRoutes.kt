@@ -53,11 +53,13 @@ internal fun Route.playbackRoutes(
         var streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
         var media = core.probe(streamId)
         var tracks = tracks(media)
+
         // A release ffprobe cannot read, or without the audio and subtitles the settings ask for, is marked failed and
         // the next one tried, a few times at most.
         repeat(MAX_REJECTED_RELEASES) {
             if (tracks != null) return@repeat
             if (media != null) println("Stream $streamId lacks the audio or subtitle language wanted; trying another")
+
             streamId = picked.replace(
                 target = target,
                 failedStreamId = streamId,
@@ -65,9 +67,12 @@ internal fun Route.playbackRoutes(
             media = core.probe(streamId)
             tracks = tracks(media)
         }
+
         val probed = media ?: return respond(HttpStatusCode.NotFound)
         val choice = tracks ?: return respond(HttpStatusCode.NotFound)
+
         val releaseName = picked.held(target)?.releaseName?.takeIf { it.isNotBlank() } ?: itemId
+
         respondJellyfin(
             PlaybackInfoResponse(
                 mediaSources = listOf(
@@ -92,18 +97,22 @@ internal fun Route.playbackRoutes(
         ) {
             return respond(HttpStatusCode.NotFound)
         }
+
         val target = itemRef(parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())?.playTarget()
             ?: return respond(HttpStatusCode.NotFound)
+
         val requestedSourceId = query(JellyfinQuery.MEDIA_SOURCE_ID)
         val heldStreamId = picked.held(target)?.streamId
         if (requestedSourceId != null && requestedSourceId == heldStreamId) {
             return respondRedirect(core.streamPath(requestedSourceId))
         }
+
         val token = jellyfinToken(
             headers = request.headers,
             query = request.queryParameters,
         )
         if (!core.isSignedIn(token)) return respond(HttpStatusCode.Unauthorized)
+
         val streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
         respondRedirect(core.streamPath(streamId))
     }
@@ -114,6 +123,7 @@ internal fun Route.playbackRoutes(
         val pick = picked.held(target) ?: return
         val durationSeconds = core.probe(pick.streamId)?.durationSeconds ?: return
         val title = pick.title ?: core.title(target.titleKey())?.summary ?: return
+
         core.recordProgress(
             ProgressReport(
                 title = title,
@@ -133,20 +143,24 @@ internal fun Route.playbackRoutes(
             contentType = ContentType.Application.OctetStream,
         )
     }
+
     for (path in listOf("/Sessions/Playing", "/Sessions/Playing/Progress")) {
         jellyfinPost(path) {
             recordProgress(call.receiveJellyfin())
             call.respond(HttpStatusCode.NoContent)
         }
     }
+
     jellyfinPost("/Sessions/Playing/Stopped") {
         val report = call.receiveJellyfin<PlaybackProgressInfo>()
         recordProgress(report)
         itemRef(report.itemId)?.playTarget()?.let { picked.forget(it) }
         call.respond(HttpStatusCode.NoContent)
     }
+
     jellyfinGet("/MediaSegments/{itemId}") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinDelete("/Videos/ActiveEncodings") { call.respond(HttpStatusCode.NoContent) }
+
     jellyfinGet(JellyfinPath.PLAYBACK_INFO) { call.playbackInfo() }
     jellyfinPost(JellyfinPath.PLAYBACK_INFO) { call.playbackInfo() }
     jellyfinGet(JellyfinPath.VIDEO_STREAM) { call.stream() }

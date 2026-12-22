@@ -56,8 +56,10 @@ class PickedStreams(private val core: NzbCore) {
         if (failedStreamId != null && current != null && current.streamId != failedStreamId) {
             return@withTargetLock current.streamId
         }
+
         val previous = picked.remove(target)
         val title = previous?.title ?: core.title(target.titleKey())?.summary
+
         pick(
             request = PlayRequest(
                 target = target,
@@ -80,12 +82,14 @@ class PickedStreams(private val core: NzbCore) {
         title: TitleSummary?,
     ): String? {
         val started = core.play(request) as? PlayResult.Started ?: return null
+
         val pick = Pick(
             streamId = started.streamUrl.substringAfterLast("/"),
             sourceId = started.source.id,
             releaseName = started.source.releaseName,
             title = title,
         )
+
         picked[request.target] = pick
         return pick.streamId
     }

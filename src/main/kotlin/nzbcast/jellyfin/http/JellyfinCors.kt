@@ -40,6 +40,7 @@ internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
         createRouteScopedPlugin(PLUGIN_NAME) {
             onCall { call ->
                 if (isServerPath(call.request.path())) return@onCall
+
                 call.response.header(
                     name = HttpHeaders.AccessControlAllowOrigin,
                     value = ALLOW_ALL_ORIGINS,
@@ -55,10 +56,12 @@ internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
             }
         },
     )
+
     cors.options(JellyfinPath.CATCH_ALL) {
         if (isServerPath(call.request.path())) return@options call.respond(HttpStatusCode.MethodNotAllowed)
         call.respond(HttpStatusCode.NoContent)
     }
+
     cors.build()
     return cors
 }

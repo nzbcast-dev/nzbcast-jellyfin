@@ -66,9 +66,11 @@ internal fun EpisodeSummary.toJellyfinItem(
         season = season,
         episode = number,
     ).id()
+
     val runTimeTicks = runtimeMinutes?.let { it * TICKS_PER_MINUTE }
     val showDir = show.summary.name.safePathPart()
     val itemPath = "/Shows/$showDir/Season $season/S%02dE%02d.mkv".format(season, number)
+
     return EpisodeItem(
         id = id,
         name = name,

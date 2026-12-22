@@ -17,11 +17,13 @@ class PickedStreamsTest {
     @Test
     fun `a title keeps its release until playback stops`() = runBlocking {
         val first = picked.streamId(movie)
+
         assertEquals(first, picked.streamId(movie))
         assertEquals(1, core.plays.size)
 
         picked.forget(movie)
         picked.streamId(movie)
+
         assertEquals(2, core.plays.size)
     }
 
@@ -37,6 +39,7 @@ class PickedStreamsTest {
             ),
         )
         picked.streamId(movie)
+
         assertEquals("release-a", core.plays.single().preferredSourceId)
     }
 
@@ -62,6 +65,7 @@ class PickedStreamsTest {
                 episode = 1,
             ),
         )
+
         assertNull(core.plays.single().preferredSourceId)
     }
 
@@ -72,6 +76,7 @@ class PickedStreamsTest {
             tmdbId = 3,
         )
         picked.streamId(movie)
+
         assertEquals(1, core.detailCalls.size)
 
         assertEquals(detail.summary, picked.held(movie)?.title)
@@ -79,6 +84,7 @@ class PickedStreamsTest {
         assertEquals(1, core.detailCalls.size)
 
         picked.replace(movie)
+
         assertEquals(detail.summary, picked.held(movie)?.title)
         assertEquals("Release 2", picked.held(movie)?.releaseName)
         assertEquals(1, core.detailCalls.size)
@@ -91,6 +97,7 @@ class PickedStreamsTest {
             target = movie,
             failedStreamId = "stale-id",
         )
+
         assertEquals(first, replaced)
         assertEquals(1, core.plays.size)
     }

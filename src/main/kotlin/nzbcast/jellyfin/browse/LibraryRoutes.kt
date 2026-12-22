@@ -42,18 +42,23 @@ internal fun Route.libraryRoutes(
                 .mapNotNull(BaseItemKind::parse)
                 .toSet()
             val wants = { type: BaseItemKind -> types.isEmpty() || type in types }
+
             val search = call.query(JellyfinQuery.SEARCH_TERM)
             val ids = call.queryValues(JellyfinQuery.IDS)
+
             val filters = call.queryValues(JellyfinQuery.FILTERS).mapNotNull(ItemFilter::parse).toSet()
             val isPlayed = call.query(JellyfinQuery.IS_PLAYED)?.toBooleanStrictOrNull()
             val favorites = call.query(JellyfinQuery.IS_FAVORITE)?.toBooleanStrictOrNull() == true ||
                 ItemFilter.IS_FAVORITE in filters
+
             val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
             val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
+
             val genreScope = genreScopeOf(
                 parent = parent,
                 types = types,
             )
+
             val requestedGenres = call.queryValues(JellyfinQuery.GENRES)
                 .flatMap { it.split('|') }
                 .map { it.trim() }
@@ -62,6 +67,7 @@ internal fun Route.libraryRoutes(
                 .flatMap { it.split('|') }
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
+
             val genreIds = core.resolveGenreIds(
                 parent = parent,
                 rawGenreIds = requestedGenreIds,
@@ -71,6 +77,7 @@ internal fun Route.libraryRoutes(
             val genreFiltered = parent is ItemRef.Genre ||
                 requestedGenres.isNotEmpty() ||
                 requestedGenreIds.isNotEmpty()
+
             // Shows first; a library lists only its own kind.
             val titleTypes = buildList {
                 if (parent != ItemRef.MoviesView && wants(BaseItemKind.SERIES)) add(MediaType.SHOW)
@@ -120,6 +127,7 @@ internal fun Route.libraryRoutes(
                 ) ?: return@jellyfinGet call.respondUnavailable()
                 else -> emptyList()
             }
+
             val filtered = catalog.withFavorites(found).applyItemQuery(
                 excludeTypes = excludeTypes,
                 isPlayed = isPlayed,
@@ -127,11 +135,14 @@ internal fun Route.libraryRoutes(
                 sortBy = sortBy,
                 sortOrder = sortOrder,
             )
+
             call.respondJellyfin(filtered.page(call))
         }
+
         jellyfinGet("$prefix${JellyfinPath.LATEST_ITEMS}") {
             val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
             val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
+
             val latest = when (parent) {
                 ItemRef.MoviesView -> catalog.trending(MediaType.MOVIE)
                 ItemRef.ShowsView -> catalog.trending(MediaType.SHOW)
@@ -142,8 +153,10 @@ internal fun Route.libraryRoutes(
                 }
                 else -> emptyList()
             }
+
             call.respondJellyfin(catalog.withFavorites(latest.take(call.limit() ?: 16)))
         }
+
         jellyfinGet("$prefix${JellyfinPath.ITEM}") {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
@@ -160,6 +173,7 @@ internal fun Route.libraryRoutes(
                 ItemLookup.Unavailable -> call.respondUnavailable()
             }
         }
+
         jellyfinGet("$prefix${JellyfinPath.ANCESTORS}") {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)

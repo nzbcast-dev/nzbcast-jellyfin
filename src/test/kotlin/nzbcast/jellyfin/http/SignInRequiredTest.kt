@@ -46,6 +46,7 @@ class SignInRequiredTest {
             assertFalse(isServerPath(path), path)
             assertTrue(shouldLogUnanswered(path), path)
         }
+
         assertFalse(shouldLogUnanswered("/favicon.ico"))
         assertFalse(shouldLogUnanswered("/robots.txt"))
         assertTrue(shouldLogUnanswered("/Library/MediaFolders"))
@@ -91,6 +92,7 @@ class SignInRequiredTest {
             name = "mediaSourceId",
             value = "stream-123",
         )
+
         assertTrue(
             hasActiveStreamAccess(
                 path = "/Videos/23000174-f800-0600-0200-000000000000/stream",

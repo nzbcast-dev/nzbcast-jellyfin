@@ -39,6 +39,7 @@ class EpisodeItemTest {
             show = show,
             images = images,
         )
+
         assertEquals(6_000_000_000L, item.userData?.playbackPositionTicks)
     }
 
@@ -51,6 +52,7 @@ class EpisodeItemTest {
             show = show,
             images = images,
         )
+
         assertEquals(0L, item.userData?.playbackPositionTicks)
     }
 }

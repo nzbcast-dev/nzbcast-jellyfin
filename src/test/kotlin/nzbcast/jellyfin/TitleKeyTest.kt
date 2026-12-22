@@ -27,6 +27,7 @@ class TitleKeyTest {
             season = 2,
             episode = 3,
         )
+
         assertEquals(show, ItemRef.Series(7).titleKey())
         assertEquals(show, season.titleKey())
         assertEquals(show, episode.titleKey())
@@ -47,6 +48,7 @@ class TitleKeyTest {
             season = 2,
             episode = 3,
         )
+
         assertEquals(show, episode.titleKey())
         assertEquals(movie, PlayTarget.Movie(7).titleKey())
     }

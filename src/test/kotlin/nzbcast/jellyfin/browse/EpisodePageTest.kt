@@ -62,6 +62,7 @@ class EpisodePageTest {
             startIndex = 0,
             limit = 5,
         )
+
         assertEquals(5, page.items.size)
         assertEquals(30, page.totalRecordCount)
         assertEquals(listOf(1 to 1), core.seasonCalls)
@@ -73,6 +74,7 @@ class EpisodePageTest {
             startIndex = 12,
             limit = 5,
         )
+
         assertEquals(
             expected = listOf(2),
             actual = page.items.filterIsInstance<EpisodeItem>().map { it.parentIndexNumber }.distinct(),

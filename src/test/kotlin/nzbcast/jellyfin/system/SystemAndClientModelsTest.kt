@@ -19,6 +19,7 @@ class SystemAndClientModelsTest {
     @Test
     fun `system and client models serialize to expected Jellyfin JSON`() {
         val systemJson = JellyfinJson.encodeToString(SystemInfo(localAddress = "http://nzbcast.local"))
+
         assertTrue(""""LocalAddress":"http://nzbcast.local"""" in systemJson, systemJson)
         assertTrue(""""Version":"12.0.0"""" in systemJson, systemJson)
         assertTrue(""""WebSocketPortNumber":8700""" in systemJson, systemJson)
@@ -29,25 +30,31 @@ class SystemAndClientModelsTest {
         )
 
         val endpointJson = JellyfinJson.encodeToString(EndpointInfo())
+
         assertTrue(""""IsLocal":true""" in endpointJson, endpointJson)
         assertTrue(""""IsInNetwork":true""" in endpointJson, endpointJson)
 
         val countsJson = JellyfinJson.encodeToString(ItemCounts())
+
         assertTrue(""""MovieCount":0""" in countsJson, countsJson)
         assertTrue(""""ItemCount":0""" in countsJson, countsJson)
 
         val themeJson = JellyfinJson.encodeToString(ThemeMediaResult())
+
         assertTrue(""""ThemeVideosResult":{"Items":[],"TotalRecordCount":0,"StartIndex":0}""" in themeJson, themeJson)
         assertTrue(""""ThemeSongsResult":{"Items":[],"TotalRecordCount":0,"StartIndex":0}""" in themeJson, themeJson)
 
         val filtersJson = JellyfinJson.encodeToString(ItemFilters())
+
         assertTrue(""""Genres":[]""" in filtersJson, filtersJson)
         assertTrue(""""Tags":[]""" in filtersJson, filtersJson)
 
         val brandingJson = JellyfinJson.encodeToString(BrandingConfiguration())
+
         assertTrue(""""SplashscreenEnabled":false""" in brandingJson, brandingJson)
 
         val prefsJson = JellyfinJson.encodeToString(DisplayPreferences(id = "usersettings"))
+
         assertTrue(""""Id":"usersettings"""" in prefsJson, prefsJson)
         assertTrue(""""SortBy":"SortName"""" in prefsJson, prefsJson)
         assertTrue(""""CustomPrefs":{}""" in prefsJson, prefsJson)
@@ -61,6 +68,7 @@ class SystemAndClientModelsTest {
         )
 
         val configJson = JellyfinJson.encodeToString(UserConfiguration())
+
         assertTrue(""""SubtitleMode":"Default"""" in configJson, configJson)
 
         val authenticationJson = JellyfinJson.encodeToString(
@@ -69,6 +77,7 @@ class SystemAndClientModelsTest {
                 accessToken = "token-1",
             ),
         )
+
         assertTrue(
             actual = """"SyncPlayAccess":"None"""" in authenticationJson,
             message = authenticationJson,
@@ -104,6 +113,7 @@ class SystemAndClientModelsTest {
                 played = true,
             ),
         )
+
         assertTrue(
             actual = """"ItemId":"abc"""" in userDataJson,
             message = userDataJson,
@@ -120,6 +130,7 @@ class SystemAndClientModelsTest {
                 type = BaseItemKind.MOVIE,
             ),
         )
+
         assertTrue(
             actual = """"Artists":[]""" in searchHintJson,
             message = searchHintJson,

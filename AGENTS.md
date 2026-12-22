@@ -103,6 +103,7 @@ Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a desi
 - Commit messages are one plain sentence describing the user-visible effect. One topic per commit.
 - One top-level type per file.
 - A `when` branch with several conditions keeps its arrow on the line of the last one (`CodeStyleTest` checks).
+- Separate the code in a body into logical chunks with blank lines: guards, setup, the work, the result.
 - No magic strings: encode fixed protocol values, route paths, query/path parameter names, and container tokens as
   constants or enums.
 - Never allude to piracy in code, comments, docs, or tests, and avoid proper titles of copyrighted works or real

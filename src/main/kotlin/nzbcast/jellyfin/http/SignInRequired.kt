@@ -63,11 +63,13 @@ internal fun Route.signInRequired(
             onCall { call ->
                 if (call.request.httpMethod == HttpMethod.Options) return@onCall
                 if (isPublicPath(call.request.path())) return@onCall
+
                 val token = jellyfinToken(
                     headers = call.request.headers,
                     query = call.request.queryParameters,
                 )
                 if (core.isSignedIn(token)) return@onCall
+
                 if (
                     hasActiveStreamAccess(
                         path = call.request.path(),
@@ -77,12 +79,14 @@ internal fun Route.signInRequired(
                 ) {
                     return@onCall
                 }
+
                 val reason = if (token == null) "no token" else "a token from an old sign-in"
                 println("Jellyfin request refused, $reason: ${call.request.httpMethod.value} ${call.request.path()}")
                 call.respond(HttpStatusCode.Unauthorized)
             }
         },
     )
+
     gated.build()
     return gated
 }
@@ -113,9 +117,11 @@ internal fun jellyfinToken(
             )
         }?.let { return it }
     }
+
     listOf(JellyfinHeader.EMBY_TOKEN, JellyfinHeader.MEDIA_BROWSER_TOKEN).forEach { name ->
         headers[name]?.let { return it }
     }
+
     val keyNames = setOf(JellyfinQuery.API_KEY, JellyfinQuery.API_KEY_ALT)
     return query.entries()
         .firstOrNull { [name, _] -> name.lowercase() in keyNames }

@@ -24,6 +24,7 @@ internal fun Route.imageRoutes(
     suspend fun ApplicationCall.respondImage() {
         val itemId = parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()
         val kind = parameters[JellyfinPath.PARAM_KIND].orEmpty()
+
         val token = jellyfinToken(
             headers = request.headers,
             query = request.queryParameters,
@@ -35,6 +36,7 @@ internal fun Route.imageRoutes(
             signedIn = core.isSignedIn(token),
             images = images,
         ) ?: return respond(HttpStatusCode.NotFound)
+
         val width = (query(JellyfinQuery.MAX_WIDTH) ?: query(JellyfinQuery.FILL_WIDTH))?.toIntOrNull()
         respondRedirect(url.sizedFor(width))
     }

@@ -89,6 +89,7 @@ class SuggestionsTest {
                 images = images,
                 limit = 3,
             )
+
             assertEquals(
                 expected = listOf("Title 10", "Title 30", "Title 20"),
                 actual = page.items.map { it.name },
@@ -97,7 +98,9 @@ class SuggestionsTest {
                 expected = 3,
                 actual = page.totalRecordCount,
             )
+
             val firstMovie = page.items[0] as MovieItem
+
             assertEquals(
                 expected = listOf("Sci-Fi"),
                 actual = firstMovie.genres,
@@ -112,7 +115,9 @@ class SuggestionsTest {
                     kind = ImageType.BACKDROP,
                 ),
             )
+
             val thirdShow = page.items[2] as SeriesItem
+
             assertEquals(
                 expected = listOf("Drama"),
                 actual = thirdShow.genres,
@@ -157,6 +162,7 @@ class SuggestionsTest {
             startIndex = 1,
             limit = 3,
         )
+
         assertEquals(
             expected = 5,
             actual = page.totalRecordCount,
@@ -190,6 +196,7 @@ class SuggestionsTest {
             images = images,
             types = setOf(BaseItemKind.MOVIE),
         )
+
         assertEquals(
             expected = listOf("Title 100"),
             actual = moviesOnly.items.map { it.name },
@@ -199,6 +206,7 @@ class SuggestionsTest {
             images = images,
             types = setOf(BaseItemKind.SERIES),
         )
+
         assertEquals(
             expected = listOf("Title 200"),
             actual = showsOnly.items.map { it.name },
@@ -209,6 +217,7 @@ class SuggestionsTest {
             images = images,
             types = setOf(BaseItemKind.SEASON),
         )
+
         assertTrue(unsupported.items.isEmpty())
         assertTrue(core.detailCalls.isEmpty())
     }
@@ -226,6 +235,7 @@ class SuggestionsTest {
             images = images,
             limit = 1,
         )
+
         assertEquals(
             expected = listOf("Title 999"),
             actual = page.items.map { it.name },

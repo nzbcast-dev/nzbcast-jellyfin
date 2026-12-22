@@ -31,6 +31,7 @@ class JellyfinEnumsTest {
                 collectionType = CollectionType.TV_SHOWS,
             ),
         )
+
         assertTrue(""""Type":"CollectionFolder"""" in viewJson, viewJson)
         assertTrue(""""CollectionType":"tvshows"""" in viewJson, viewJson)
         assertTrue(""""LocationType":"FileSystem"""" in viewJson, viewJson)
@@ -77,6 +78,7 @@ class JellyfinEnumsTest {
                 ),
             ),
         )
+
         assertTrue(""""Type":"Movie"""" in pageJson, pageJson)
         assertTrue(""""ProviderIds":{"Tmdb":"42"}""" in pageJson, pageJson)
         assertTrue(""""Container":"mkv"""" in pageJson, pageJson)
@@ -136,6 +138,7 @@ class JellyfinEnumsTest {
                 ),
             ),
         )
+
         assertTrue(""""Name":"Show.S01E01.1080p.WEB-TeamAlpha"""" in sourceJson, sourceJson)
         assertTrue(
             actual = """"Id":"stream-1"""" in sourceJson,

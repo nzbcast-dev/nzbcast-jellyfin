@@ -28,14 +28,17 @@ internal fun Route.genreRoutes(core: NzbCore) {
             parent = parent,
             types = types,
         )
+
         val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
         val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
+
         val genres = core.genres(scope).orEmpty()
             .map(Genre::toGenreItem)
             .applyItemQuery(
                 sortBy = sortBy,
                 sortOrder = sortOrder,
             )
+
         call.respondJellyfin(genres.page(call))
     }
     jellyfinGet(JellyfinPath.GENRE) {

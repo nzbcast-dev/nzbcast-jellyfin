@@ -53,6 +53,7 @@ internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
     val id = ItemRef.Movie(tmdbId).id()
     val safeName = name.safePathPart()
     val itemPath = "/Movies/$safeName/$safeName.mkv"
+
     return MovieItem(
         id = id,
         name = name,
@@ -83,8 +84,10 @@ internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
 internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
     val id = ItemRef.Movie(summary.tmdbId).id()
     val base = summary.toMovieItem(images)
+
     val runTimeTicks = runtimeMinutes?.let { it * TICKS_PER_MINUTE }
     val resumeSeconds = resume?.takeIf { it.target is PlayTarget.Movie }?.positionSeconds ?: 0.0
+
     return base.copy(
         overview = overview,
         genres = genres,

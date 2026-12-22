@@ -11,6 +11,7 @@ class IgnoreCaseSegmentSelectorTest {
     fun `parses mixed-case paths into identical selectors while preserving parameter names`() {
         val mixed = "/Items/{itemId}/Images/{kind}".toCaseInsensitiveSelectors()
         val lower = "/items/{itemId}/images/{kind}".toCaseInsensitiveSelectors()
+
         assertEquals(
             expected = lower,
             actual = mixed,

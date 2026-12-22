@@ -26,22 +26,28 @@ internal fun Route.clientRoutes() {
         jellyfinGet("$prefix/Items/{itemId}/Intros") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
         jellyfinGet("$prefix/Items/{itemId}/AdditionalParts") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     }
+
     jellyfinGet("/UserViews") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
     jellyfinGet("/Users/{userId}/GroupingOptions") { call.respondJellyfin(emptyList<String>()) }
+
     jellyfinGet("/Items/Counts") { call.respondJellyfin(ItemCounts()) }
     jellyfinGet("/Items/{itemId}/ThemeMedia") { call.respondJellyfin(ThemeMediaResult()) }
     jellyfinGet("/Items/{itemId}/ThemeSongs") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Items/{itemId}/ThemeVideos") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+
     jellyfinGet("/Persons") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Studios") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/Years") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     jellyfinGet("/LiveTv/Programs/Recommended") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+
     jellyfinGet("/Localization/Cultures") { call.respondJellyfin(emptyList<String>()) }
     jellyfinGet("/Localization/Options") { call.respondJellyfin(emptyList<String>()) }
     jellyfinGet("/Localization/Countries") { call.respondJellyfin(emptyList<String>()) }
     jellyfinGet("/Localization/ParentalRatings") { call.respondJellyfin(emptyList<String>()) }
+
     jellyfinGet("/Items/Filters") { call.respondJellyfin(ItemFilters()) }
     jellyfinGet("/Items/Filters2") { call.respondJellyfin(ItemFilters()) }
+
     jellyfinGet("/Branding/Configuration") { call.respondJellyfin(BrandingConfiguration()) }
     jellyfinGet("/Branding/Css") {
         call.respondText(
@@ -55,10 +61,13 @@ internal fun Route.clientRoutes() {
             contentType = ContentType.Text.CSS,
         )
     }
+
     jellyfinGet("/QuickConnect/Enabled") { call.respondText(QUICK_CONNECT_DISABLED) }
+
     jellyfinPost("/Sessions/Capabilities") { call.respond(HttpStatusCode.NoContent) }
     jellyfinPost("/Sessions/Capabilities/Full") { call.respond(HttpStatusCode.NoContent) }
     jellyfinPost("/ClientLog/Document") { call.respond(HttpStatusCode.NoContent) }
+
     jellyfinGet(JellyfinPath.DISPLAY_PREFERENCES) {
         call.respondJellyfin(DisplayPreferences(id = call.parameters[JellyfinPath.PARAM_ID].orEmpty()))
     }

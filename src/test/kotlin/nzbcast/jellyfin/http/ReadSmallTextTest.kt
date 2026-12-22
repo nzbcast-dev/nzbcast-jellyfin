@@ -15,6 +15,7 @@ class ReadSmallTextTest {
         val failure = assertFailsWith<PayloadTooLargeException> {
             runBlocking { ByteReadChannel(ByteArray(65 * 1024)).readSmallText() }
         }
+
         assertEquals(HttpStatusCode.PayloadTooLarge, defaultExceptionStatusCode(failure))
     }
 

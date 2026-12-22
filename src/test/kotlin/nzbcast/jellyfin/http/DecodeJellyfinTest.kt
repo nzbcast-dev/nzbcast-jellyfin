@@ -15,6 +15,7 @@ class DecodeJellyfinTest {
         val failure = assertFailsWith<BadRequestException> {
             decodeJellyfin<AuthenticateUserByName>("""{"Username":"me","Pw":"secret"""")
         }
+
         assertEquals(HttpStatusCode.BadRequest, defaultExceptionStatusCode(failure))
         assertFalse("secret" in failure.stackTraceToString())
     }

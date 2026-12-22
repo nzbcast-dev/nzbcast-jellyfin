@@ -53,10 +53,12 @@ internal fun ItemRef.id(): String {
 internal fun itemRef(id: String): ItemRef? {
     val hex = id.replace("-", "").lowercase()
     if (hex.length != 32) return null
+
     val kind = hex.substring(0, 2).toIntOrNull(16) ?: return null
     val tmdbId = hex.substring(2, 10).toIntOrNull(16) ?: return null
     val season = hex.substring(10, 14).toIntOrNull(16) ?: return null
     val episode = hex.substring(14, 18).toIntOrNull(16) ?: return null
+
     return when (kind) {
         SHOWS_VIEW -> ItemRef.ShowsView
         MOVIES_VIEW -> ItemRef.MoviesView

@@ -27,6 +27,7 @@ class UserDataTest {
             ref = ItemRef.Movie(3),
             images = images,
         )
+
         assertEquals(true, marks?.played)
         assertEquals(true, marks?.isFavorite)
     }
@@ -57,6 +58,7 @@ class UserDataTest {
             ),
             images = images,
         )
+
         assertEquals(true, marks?.played)
     }
 
@@ -100,6 +102,7 @@ class UserDataTest {
             ),
             images = images,
         )
+
         assertEquals(true, seasonMarks?.isFavorite)
         assertEquals(true, episodeMarks?.isFavorite)
     }

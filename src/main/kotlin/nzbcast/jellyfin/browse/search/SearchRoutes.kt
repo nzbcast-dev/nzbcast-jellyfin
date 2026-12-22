@@ -21,12 +21,15 @@ internal fun Route.searchRoutes(
     jellyfinGet(JellyfinPath.SEARCH_HINTS) {
         val term = call.query(JellyfinQuery.SEARCH_TERM).orEmpty()
         if (term.isBlank()) return@jellyfinGet call.respondJellyfin(SearchHintResult(emptyList()))
+
         val includeTypes = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet()
         val excludeTypes = call.queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet()
+
         val hints = core.search(term).orEmpty()
             .map { it.toSearchHint(images) }
             .filter { includeTypes.isEmpty() || it.type in includeTypes }
             .filter { it.type !in excludeTypes }
+
         val limit = call.limit() ?: hints.size
         call.respondJellyfin(SearchHintResult(hints.take(limit)))
     }

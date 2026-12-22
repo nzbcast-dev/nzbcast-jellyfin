@@ -40,17 +40,21 @@ internal fun Route.systemRoutes(
     jellyfinGet("/System/Info") { call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath))) }
     jellyfinGet("/System/Endpoint") { call.respondJellyfin(EndpointInfo()) }
     jellyfinGet("/System/Ping") { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
+
     jellyfinGet("/Sessions") { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
     jellyfinPost("/Sessions/Logout") { call.respond(HttpStatusCode.NoContent) }
+
     jellyfinGet("/Users/Public") { call.respondJellyfin(listOf(user())) }
     jellyfinPost("/Users/AuthenticateByName") {
         val password = call.receiveJellyfin<AuthenticateUserByName>().pw.orEmpty()
         val token = core.signIn(password)
+
         if (token == null) {
             // The length only, never the password, so a client sending something else shows in the log.
             println("Jellyfin sign-in refused: wrong password, ${password.length} characters")
             return@jellyfinPost call.respond(HttpStatusCode.Unauthorized)
         }
+
         call.respondJellyfin(
             AuthenticationResult(
                 user = user(),
@@ -59,6 +63,7 @@ internal fun Route.systemRoutes(
             ),
         )
     }
+
     jellyfinGet("/Users/Me") { call.respondJellyfin(user()) }
     jellyfinGet("/Users/{userId}") { call.respondJellyfin(user()) }
 }

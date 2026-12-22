@@ -31,6 +31,7 @@ class PagingTest {
             startIndex = 5,
             limit = 2,
         )
+
         assertEquals(emptyList(), page.items)
         assertEquals(3, page.totalRecordCount)
     }
@@ -41,6 +42,7 @@ class PagingTest {
             startIndex = 1,
             limit = 1,
         )
+
         assertEquals(listOf("b"), page.items.map { it.name })
     }
 }

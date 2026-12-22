@@ -44,12 +44,14 @@ internal fun SeasonSummary.toJellyfinItem(
         tmdbId = show.summary.tmdbId,
         season = number,
     ).id()
+
     // A season shows the show's poster; TMDB's season posters are not fetched.
     val posterTag = images.put(
         itemId = id,
         kind = ImageType.PRIMARY,
         url = show.summary.posterUrl,
     )
+
     return SeasonItem(
         id = id,
         name = name,

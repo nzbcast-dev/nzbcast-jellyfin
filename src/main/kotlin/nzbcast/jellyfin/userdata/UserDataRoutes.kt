@@ -41,6 +41,7 @@ internal fun Route.userDataRoutes(
         favorite: Boolean,
     ): Boolean {
         val key = ref.titleKey() ?: return true
+
         if (!favorite) {
             core.removeFromMyList(
                 type = key.type,
@@ -48,6 +49,7 @@ internal fun Route.userDataRoutes(
             )
             return true
         }
+
         val title = core.title(key) ?: return false
         core.addToMyList(title.summary)
         return true
@@ -60,6 +62,7 @@ internal fun Route.userDataRoutes(
     ): Boolean {
         val key = ref.titleKey() ?: return true
         val title = core.title(key)?.summary ?: return false
+
         if (ref is ItemRef.Series || ref is ItemRef.Season) {
             val change = SeriesWatchedChange(
                 title = title,
@@ -68,6 +71,7 @@ internal fun Route.userDataRoutes(
             )
             return core.setSeriesWatched(change) is Outcome.Ok
         }
+
         val target = when (ref) {
             is ItemRef.Episode -> PlayTarget.Episode(
                 tmdbId = ref.tmdbId,
@@ -76,6 +80,7 @@ internal fun Route.userDataRoutes(
             )
             else -> PlayTarget.Movie(key.tmdbId)
         }
+
         core.setWatched(
             WatchedChange(
                 title = title,
@@ -90,10 +95,12 @@ internal fun Route.userDataRoutes(
     suspend fun ApplicationCall.respondMarks(change: suspend (ItemRef) -> Boolean) {
         val ref = itemRef(parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty()) ?: return respond(HttpStatusCode.NotFound)
         if (!change(ref)) return respond(HttpStatusCode.ServiceUnavailable)
+
         val marks = core.userData(
             ref = ref,
             images = images,
         ) ?: return respond(HttpStatusCode.ServiceUnavailable)
+
         respondJellyfin(marks)
     }
 
@@ -115,6 +122,7 @@ internal fun Route.userDataRoutes(
             }
         }
     }
+
     for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
         jellyfinPost(path) {
             call.respondMarks { ref ->
@@ -133,6 +141,7 @@ internal fun Route.userDataRoutes(
             }
         }
     }
+
     for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
         jellyfinGet(path) {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
@@ -143,6 +152,7 @@ internal fun Route.userDataRoutes(
             ) ?: return@jellyfinGet call.respond(HttpStatusCode.ServiceUnavailable)
             call.respondJellyfin(marks)
         }
+
         // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
         // here it hides the title from Continue watching until it is played again.
         jellyfinPost(path) {
@@ -155,6 +165,7 @@ internal fun Route.userDataRoutes(
                         tmdbId = key.tmdbId,
                     )
                 }
+
                 val favoriteUpdated = update.isFavorite?.let { favorite ->
                     setFavorite(
                         ref = ref,
@@ -167,6 +178,7 @@ internal fun Route.userDataRoutes(
                         played = played,
                     )
                 } ?: true
+
                 favoriteUpdated && playedUpdated
             }
         }
@@ -181,6 +193,7 @@ internal suspend fun NzbCore.userData(
     val unmarked = UserItemDataDto(key = ref.id())
     val key = ref.titleKey() ?: return unmarked
     val title = title(key) ?: return null
+
     return when (ref) {
         is ItemRef.Movie -> title.toJellyfinItem(images).userData
         is ItemRef.Series -> title.toJellyfinItem(images).userData

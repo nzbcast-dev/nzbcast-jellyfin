@@ -171,6 +171,7 @@ internal class BrowseCatalog(
                 MediaType.MOVIE -> ItemRef.Movie(title.tmdbId).id()
             }
         }.toSet()
+
         return items.map { item -> if (item.id in favorites) item.markFavorite() else item }
     }
 

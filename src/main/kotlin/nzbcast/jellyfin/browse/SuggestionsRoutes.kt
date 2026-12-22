@@ -38,6 +38,7 @@ internal fun Route.suggestionsRoutes(
             val types = call.queryValues(JellyfinQuery.TYPE).mapNotNull(BaseItemKind::parse).toSet()
             val startIndex = call.startIndex()
             val limit = (call.limit() ?: DEFAULT_SUGGESTIONS_LIMIT).coerceAtMost(MAX_SUGGESTIONS_LIMIT)
+
             call.respondJellyfin(
                 core.suggestions(
                     images = images,
@@ -122,6 +123,7 @@ private suspend fun NzbCore.suggestionCandidates(
     if (fromSeeds.size >= needed) return fromSeeds
 
     val pickedKeys = excluded + fromSeeds.map { it.titleKey() }
+
     val trendingTypes = buildList {
         if (wantsMovies) add(MediaType.MOVIE)
         if (wantsShows) add(MediaType.SHOW)
@@ -131,8 +133,10 @@ private suspend fun NzbCore.suggestionCandidates(
             async { trending(mediaType).orEmpty() }
         }.awaitAll()
     }
+
     val fromTrending = trendingLists.interleave()
         .filter { it.titleKey() !in pickedKeys }
         .distinctBy { it.titleKey() }
+
     return fromSeeds + fromTrending
 }

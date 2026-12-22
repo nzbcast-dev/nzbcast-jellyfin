@@ -92,6 +92,7 @@ class BrowseQueryTest {
                 ItemRef.Movie(999).id(),
             ),
         )
+
         assertEquals(
             expected = listOf(ItemRef.ShowsView.id(), movieId, seriesId, seasonId, episodeId),
             actual = resolved.map { it.id },
@@ -127,6 +128,7 @@ class BrowseQueryTest {
                 episode = 1,
             ),
         )
+
         assertEquals(
             expected = listOf(
                 ItemRef.Season(
@@ -244,6 +246,7 @@ class BrowseQueryTest {
             similar = emptyList(),
             seasons = emptyList(),
         ).toMovieItem(images)
+
         assertEquals(8.5, movieWithImdb.communityRating)
         assertEquals(93, movieWithImdb.criticRating)
 
@@ -268,6 +271,7 @@ class BrowseQueryTest {
             similar = emptyList(),
             seasons = emptyList(),
         ).toMovieItem(images)
+
         assertEquals(7.6, movieWithTmdbOnly.communityRating)
         assertNull(movieWithTmdbOnly.criticRating)
     }
@@ -301,7 +305,9 @@ class BrowseQueryTest {
 
         assertEquals(BaseItemKind.SERIES, showHint.type)
         assertTrue(showHint.isFolder)
+
         val json = JellyfinJson.encodeToString(SearchHintResult(listOf(movieHint, showHint)))
+
         assertTrue(""""SearchHints":[""" in json, json)
         assertTrue(""""TotalRecordCount":2""" in json, json)
     }
@@ -325,6 +331,7 @@ class BrowseQueryTest {
             append(canonical.substring(20).uppercase())
         }
         val ref = itemRef(dashedUpper) as? ItemRef.Episode
+
         assertEquals(canonical, ref?.id())
     }
 
@@ -340,6 +347,7 @@ class BrowseQueryTest {
             genreNames = listOf("science fiction", "Unknown"),
             scope = MediaType.MOVIE,
         )
+
         assertEquals(
             expected = listOf(16, 28, 35, 878),
             actual = resolved,

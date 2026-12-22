@@ -90,11 +90,13 @@ private suspend fun NzbCore.nextEpisode(
 ): EpisodeItem? {
     val show = title(key) ?: return null
     val target = show.resume?.target as? PlayTarget.Episode ?: return null
+
     val episodes = episodes(
         tmdbId = key.tmdbId,
         season = target.season,
     )
     val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null
+
     return episode.toJellyfinItem(
         show = show,
         images = images,

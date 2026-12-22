@@ -50,7 +50,8 @@ uses.
 - `items`: the sealed `JellyfinItem` and its kinds, and paging. `items/types` holds the enums items carry;
   `items/images` holds TMDB image URLs per item.
 - `browse`: `BrowseRoutes` (trending shows and movies as two libraries, genres and TMDB discover filtering,
-  search, seasons, episodes, similar titles, images), `BrowseQueries`, `ContinueRoutes` (Resume and Next Up from
+  search, seasons, episodes, similar titles, images), `BrowseCatalog` (the titles, seasons and episodes those
+  routes list, as Jellyfin items), `BrowseQueries`, `ContinueRoutes` (Resume and Next Up from
   the viewer's progress), and `SuggestionsRoutes`. `browse/query` holds the filter and sort vocabulary;
   `browse/search` holds search hints.
 - `userdata`: `UserDataRoutes`, favorites as My List and played marks.

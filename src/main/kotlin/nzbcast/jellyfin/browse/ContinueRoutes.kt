@@ -1,11 +1,11 @@
 package nzbcast.jellyfin.browse
 
-import nzbcast.api.NzbCore
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.routing.Route
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.TitleKey
@@ -16,9 +16,9 @@ import nzbcast.jellyfin.http.query
 import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.EpisodeItem
-import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.JellyfinItem
 import nzbcast.jellyfin.items.JellyfinItemPage
+import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.title
 import nzbcast.jellyfin.titleKey
@@ -43,9 +43,10 @@ internal fun Route.continueRoutes(
         return JellyfinItemPage(found.take(limit() ?: found.size))
     }
 
-    jellyfinGet("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
-    jellyfinGet("/Users/{userId}/Items/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
-    jellyfinGet("/Shows/NextUp") { call.respondJellyfin(call.nextUp(started = false)) }
+    for (path in BrowsePath.RESUME_PATHS) {
+        jellyfinGet(path) { call.respondJellyfin(call.nextUp(started = true)) }
+    }
+    jellyfinGet(BrowsePath.NEXT_UP) { call.respondJellyfin(call.nextUp(started = false)) }
 }
 
 /**

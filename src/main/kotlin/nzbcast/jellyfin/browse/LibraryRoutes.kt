@@ -35,7 +35,7 @@ internal fun Route.libraryRoutes(
     catalog: BrowseCatalog,
 ) {
     for (prefix in listOf("", JellyfinPath.USERS_PREFIX)) {
-        jellyfinGet("$prefix${JellyfinPath.ITEMS}") {
+        jellyfinGet("$prefix${BrowsePath.ITEMS}") {
             val page = itemsPage(
                 query = call.itemsQuery(),
                 core = core,
@@ -46,7 +46,7 @@ internal fun Route.libraryRoutes(
             call.respondJellyfin(page)
         }
 
-        jellyfinGet("$prefix${JellyfinPath.LATEST_ITEMS}") {
+        jellyfinGet("$prefix${BrowsePath.LATEST_ITEMS}") {
             val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
             val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
 
@@ -64,7 +64,7 @@ internal fun Route.libraryRoutes(
             call.respondJellyfin(catalog.withFavorites(latest.take(call.limit() ?: 16)))
         }
 
-        jellyfinGet("$prefix${JellyfinPath.ITEM}") {
+        jellyfinGet("$prefix${BrowsePath.ITEM}") {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
 
@@ -81,7 +81,7 @@ internal fun Route.libraryRoutes(
             }
         }
 
-        jellyfinGet("$prefix${JellyfinPath.ANCESTORS}") {
+        jellyfinGet("$prefix${BrowsePath.ANCESTORS}") {
             val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())
                 ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
 

@@ -16,7 +16,7 @@ import nzbcast.jellyfin.items.page
 
 /** A show's seasons and episodes. */
 internal fun Route.showRoutes(catalog: BrowseCatalog) {
-    jellyfinGet(JellyfinPath.SEASONS) {
+    jellyfinGet(BrowsePath.SEASONS) {
         val series = itemRef(call.parameters[JellyfinPath.PARAM_SERIES_ID].orEmpty()) as? ItemRef.Series
             ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
         val seasons = catalog.seasons(series.tmdbId) ?: return@jellyfinGet call.respondUnavailable()
@@ -24,7 +24,7 @@ internal fun Route.showRoutes(catalog: BrowseCatalog) {
     }
 
     // Swiftfin puts the season's id where the show's goes; either names the show.
-    jellyfinGet(JellyfinPath.EPISODES) {
+    jellyfinGet(BrowsePath.EPISODES) {
         val tmdbId = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_SERIES_ID].orEmpty())) {
             is ItemRef.Series -> ref.tmdbId
             is ItemRef.Season -> ref.tmdbId

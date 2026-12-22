@@ -11,10 +11,10 @@ import nzbcast.jellyfin.http.limit
 import nzbcast.jellyfin.http.queryValues
 import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.jellyfin.http.startIndex
-import nzbcast.jellyfin.items.types.BaseItemKind
-import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.JellyfinItemPage
+import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.jellyfin.title
 import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
@@ -33,7 +33,7 @@ internal fun Route.suggestionsRoutes(
     core: NzbCore,
     images: ItemImages,
 ) {
-    for (path in listOf("/Items/Suggestions", "/Users/{userId}/Suggestions")) {
+    for (path in BrowsePath.SUGGESTION_PATHS) {
         jellyfinGet(path) {
             val types = call.queryValues(JellyfinQuery.TYPE).mapNotNull(BaseItemKind::parse).toSet()
             val startIndex = call.startIndex()

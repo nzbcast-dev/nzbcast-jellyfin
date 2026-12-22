@@ -20,56 +20,56 @@ private const val QUICK_CONNECT_DISABLED = "false"
  */
 internal fun Route.clientRoutes() {
     for (prefix in listOf("", JellyfinPath.USERS_PREFIX)) {
-        jellyfinGet("$prefix/Views") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
-        jellyfinGet("$prefix/Items/{itemId}/LocalTrailers") { call.respondJellyfin(emptyList<JellyfinItem>()) }
-        jellyfinGet("$prefix/Items/{itemId}/SpecialFeatures") { call.respondJellyfin(emptyList<JellyfinItem>()) }
-        jellyfinGet("$prefix/Items/{itemId}/Intros") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-        jellyfinGet("$prefix/Items/{itemId}/AdditionalParts") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+        jellyfinGet("$prefix${ClientPath.VIEWS}") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
+        jellyfinGet("$prefix${ClientPath.LOCAL_TRAILERS}") { call.respondJellyfin(emptyList<JellyfinItem>()) }
+        jellyfinGet("$prefix${ClientPath.SPECIAL_FEATURES}") { call.respondJellyfin(emptyList<JellyfinItem>()) }
+        jellyfinGet("$prefix${ClientPath.INTROS}") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+        jellyfinGet("$prefix${ClientPath.ADDITIONAL_PARTS}") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     }
 
-    jellyfinGet("/UserViews") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
-    jellyfinGet("/Users/{userId}/GroupingOptions") { call.respondJellyfin(emptyList<String>()) }
+    jellyfinGet(ClientPath.USER_VIEWS) { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
+    jellyfinGet(ClientPath.GROUPING_OPTIONS) { call.respondJellyfin(emptyList<String>()) }
 
-    jellyfinGet("/Items/Counts") { call.respondJellyfin(ItemCounts()) }
-    jellyfinGet("/Items/{itemId}/ThemeMedia") { call.respondJellyfin(ThemeMediaResult()) }
-    jellyfinGet("/Items/{itemId}/ThemeSongs") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-    jellyfinGet("/Items/{itemId}/ThemeVideos") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.ITEM_COUNTS) { call.respondJellyfin(ItemCounts()) }
+    jellyfinGet(ClientPath.THEME_MEDIA) { call.respondJellyfin(ThemeMediaResult()) }
+    jellyfinGet(ClientPath.THEME_SONGS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.THEME_VIDEOS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
 
-    jellyfinGet("/Persons") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-    jellyfinGet("/Studios") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-    jellyfinGet("/Years") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
-    jellyfinGet("/LiveTv/Programs/Recommended") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.PERSONS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.STUDIOS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.YEARS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    jellyfinGet(ClientPath.RECOMMENDED_PROGRAMS) { call.respondJellyfin(JellyfinItemPage.EMPTY) }
 
-    jellyfinGet("/Localization/Cultures") { call.respondJellyfin(emptyList<String>()) }
-    jellyfinGet("/Localization/Options") { call.respondJellyfin(emptyList<String>()) }
-    jellyfinGet("/Localization/Countries") { call.respondJellyfin(emptyList<String>()) }
-    jellyfinGet("/Localization/ParentalRatings") { call.respondJellyfin(emptyList<String>()) }
+    jellyfinGet(ClientPath.CULTURES) { call.respondJellyfin(emptyList<String>()) }
+    jellyfinGet(ClientPath.LOCALIZATION_OPTIONS) { call.respondJellyfin(emptyList<String>()) }
+    jellyfinGet(ClientPath.COUNTRIES) { call.respondJellyfin(emptyList<String>()) }
+    jellyfinGet(ClientPath.PARENTAL_RATINGS) { call.respondJellyfin(emptyList<String>()) }
 
-    jellyfinGet("/Items/Filters") { call.respondJellyfin(ItemFilters()) }
-    jellyfinGet("/Items/Filters2") { call.respondJellyfin(ItemFilters()) }
+    jellyfinGet(ClientPath.ITEM_FILTERS) { call.respondJellyfin(ItemFilters()) }
+    jellyfinGet(ClientPath.ITEM_FILTERS_2) { call.respondJellyfin(ItemFilters()) }
 
-    jellyfinGet("/Branding/Configuration") { call.respondJellyfin(BrandingConfiguration()) }
-    jellyfinGet("/Branding/Css") {
+    jellyfinGet(ClientPath.BRANDING_CONFIGURATION) { call.respondJellyfin(BrandingConfiguration()) }
+    jellyfinGet(ClientPath.BRANDING_CSS) {
         call.respondText(
             text = "",
             contentType = ContentType.Text.CSS,
         )
     }
-    jellyfinGet("/Branding/Css.css") {
+    jellyfinGet(ClientPath.BRANDING_CSS_FILE) {
         call.respondText(
             text = "",
             contentType = ContentType.Text.CSS,
         )
     }
 
-    jellyfinGet("/QuickConnect/Enabled") { call.respondText(QUICK_CONNECT_DISABLED) }
+    jellyfinGet(ClientPath.QUICK_CONNECT_ENABLED) { call.respondText(QUICK_CONNECT_DISABLED) }
 
-    jellyfinPost("/Sessions/Capabilities") { call.respond(HttpStatusCode.NoContent) }
-    jellyfinPost("/Sessions/Capabilities/Full") { call.respond(HttpStatusCode.NoContent) }
-    jellyfinPost("/ClientLog/Document") { call.respond(HttpStatusCode.NoContent) }
+    jellyfinPost(ClientPath.CAPABILITIES) { call.respond(HttpStatusCode.NoContent) }
+    jellyfinPost(ClientPath.FULL_CAPABILITIES) { call.respond(HttpStatusCode.NoContent) }
+    jellyfinPost(ClientPath.CLIENT_LOG) { call.respond(HttpStatusCode.NoContent) }
 
-    jellyfinGet(JellyfinPath.DISPLAY_PREFERENCES) {
+    jellyfinGet(ClientPath.DISPLAY_PREFERENCES) {
         call.respondJellyfin(DisplayPreferences(id = call.parameters[JellyfinPath.PARAM_ID].orEmpty()))
     }
-    jellyfinPost(JellyfinPath.DISPLAY_PREFERENCES) { call.respond(HttpStatusCode.NoContent) }
+    jellyfinPost(ClientPath.DISPLAY_PREFERENCES) { call.respond(HttpStatusCode.NoContent) }
 }

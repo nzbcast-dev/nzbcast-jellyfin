@@ -1,6 +1,6 @@
 package nzbcast.jellyfin.http
 
-/** Shared route prefixes, path parameter names, and repeated URL templates for Jellyfin routes. */
+/** What the paths of several features share: prefixes and parameter names. Each feature holds its own paths. */
 internal object JellyfinPath {
     const val JELLYFIN_PREFIX = "/jellyfin"
     const val USERS_PREFIX = "/Users/{userId}"
@@ -15,24 +15,6 @@ internal object JellyfinPath {
     const val PARAM_FILE = "file"
 
     const val STREAM_FILE_PREFIX = "stream"
-    const val ORIGINAL_FILE_PREFIX = "original"
-
-    const val DISPLAY_PREFERENCES = "/DisplayPreferences/{id}"
-    const val ITEMS = "/Items"
-    const val LATEST_ITEMS = "/Items/Latest"
-    const val ITEM = "/Items/{itemId}"
-    const val ANCESTORS = "/Items/{itemId}/Ancestors"
-    const val GENRES = "/Genres"
-    const val GENRE = "/Genres/{name}"
-    const val SEARCH_HINTS = "/Search/Hints"
-    const val SEASONS = "/Shows/{seriesId}/Seasons"
-    const val EPISODES = "/Shows/{seriesId}/Episodes"
-    const val PLAYBACK_INFO = "/Items/{itemId}/PlaybackInfo"
-    const val VIDEO_STREAM = "/Videos/{itemId}/{file}"
-    const val SOCKET = "/socket"
-
-    val SIMILAR = listOf("/Items/{itemId}/Similar", "/Shows/{itemId}/Similar", "/Movies/{itemId}/Similar")
-    val IMAGES = listOf("/Items/{itemId}/Images/{kind}", "/Items/{itemId}/Images/{kind}/{index}")
 
     fun directStreamUrl(
         itemId: String,

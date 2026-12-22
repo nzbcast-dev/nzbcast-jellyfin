@@ -4,6 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.JellyfinServer
+import nzbcast.jellyfin.TICKS_PER_MINUTE
+import nzbcast.jellyfin.TICKS_PER_SECOND
 import nzbcast.jellyfin.id
 import nzbcast.jellyfin.items.images.ImageType
 import nzbcast.jellyfin.items.images.ItemImages

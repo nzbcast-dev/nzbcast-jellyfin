@@ -14,6 +14,9 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 
+/** The JSON field that tells the kinds of a sealed model apart. */
+internal const val TYPE_DISCRIMINATOR = "Type"
+
 /** Jellyfin's JSON: PascalCase names, unknown fields ignored, nulls left out. */
 @OptIn(ExperimentalSerializationApi::class)
 internal val JellyfinJson = Json {

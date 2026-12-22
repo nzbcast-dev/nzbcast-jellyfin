@@ -21,7 +21,7 @@ import nzbcast.shared.Genre
 
 /** TMDB's genres, as a list and by name. */
 internal fun Route.genreRoutes(core: NzbCore) {
-    jellyfinGet(JellyfinPath.GENRES) {
+    jellyfinGet(BrowsePath.GENRES) {
         val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
         val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
         val scope = genreScopeOf(
@@ -41,7 +41,7 @@ internal fun Route.genreRoutes(core: NzbCore) {
 
         call.respondJellyfin(genres.page(call))
     }
-    jellyfinGet(JellyfinPath.GENRE) {
+    jellyfinGet(BrowsePath.GENRE) {
         val name = call.parameters[JellyfinPath.PARAM_NAME].orEmpty()
         val genre = core.genres().orEmpty()
             .firstOrNull { it.name.equals(name, ignoreCase = true) }

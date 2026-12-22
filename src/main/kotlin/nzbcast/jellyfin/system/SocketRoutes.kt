@@ -4,9 +4,8 @@ import io.ktor.server.routing.Route
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
-import nzbcast.jellyfin.http.JellyfinPath
-import nzbcast.jellyfin.http.jellyfinRoute
 import java.util.UUID
+import nzbcast.jellyfin.http.jellyfinRoute
 
 private const val MESSAGE_FORCE_KEEP_ALIVE = "ForceKeepAlive"
 private const val MESSAGE_KEEP_ALIVE = "KeepAlive"
@@ -17,7 +16,7 @@ private const val KEEP_ALIVE_INTERVAL_SECONDS = "60"
  * tells the client to ping every 60 seconds and answers each ping.
  */
 internal fun Route.socketRoutes() {
-    jellyfinRoute(JellyfinPath.SOCKET) {
+    jellyfinRoute(SystemPath.SOCKET) {
         webSocket {
             send(
                 Frame.Text(

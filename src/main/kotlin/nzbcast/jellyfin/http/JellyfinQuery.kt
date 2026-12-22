@@ -17,7 +17,6 @@ internal object JellyfinQuery {
     const val SORT_ORDER = "SortOrder"
     const val START_INDEX = "StartIndex"
     const val LIMIT = "Limit"
-    const val RECURSIVE = "Recursive"
     const val SERIES_ID = "SeriesId"
     const val SEASON_ID = "SeasonId"
     const val SEASON = "Season"

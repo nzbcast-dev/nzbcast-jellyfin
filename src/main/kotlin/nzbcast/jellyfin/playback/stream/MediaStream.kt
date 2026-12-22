@@ -3,7 +3,7 @@ package nzbcast.jellyfin.playback.stream
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
-import nzbcast.jellyfin.items.TYPE_DISCRIMINATOR
+import nzbcast.jellyfin.http.TYPE_DISCRIMINATOR
 
 /**
  * One track of a media source. [index] is ffprobe's, which is how clients ask for a track. Swiftfin tells tracks of the

@@ -24,7 +24,7 @@ internal fun Route.userDataRoutes(marks: UserMarks) {
         respondJellyfin(current)
     }
 
-    for (path in listOf("/UserFavoriteItems/{itemId}", "/Users/{userId}/FavoriteItems/{itemId}")) {
+    for (path in UserDataPath.FAVORITE_ITEM_PATHS) {
         jellyfinPost(path) {
             call.respondMarks { ref ->
                 marks.setFavorite(
@@ -43,7 +43,7 @@ internal fun Route.userDataRoutes(marks: UserMarks) {
         }
     }
 
-    for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
+    for (path in UserDataPath.PLAYED_ITEM_PATHS) {
         jellyfinPost(path) {
             call.respondMarks { ref ->
                 marks.setPlayed(
@@ -62,7 +62,7 @@ internal fun Route.userDataRoutes(marks: UserMarks) {
         }
     }
 
-    for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
+    for (path in UserDataPath.USER_DATA_PATHS) {
         jellyfinGet(path) { call.respondMarks() }
         jellyfinPost(path) {
             val update = call.receiveJellyfin<UpdateUserItemDataDto>()

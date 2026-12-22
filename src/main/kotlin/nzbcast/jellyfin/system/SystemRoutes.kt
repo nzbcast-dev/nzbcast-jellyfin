@@ -8,8 +8,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
 import nzbcast.jellyfin.JellyfinServer
-import nzbcast.jellyfin.system.user.UserDto
 import nzbcast.jellyfin.http.JellyfinHeader
+import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.jellyfinPost
 import nzbcast.jellyfin.http.mediaBrowserField
@@ -18,6 +18,7 @@ import nzbcast.jellyfin.http.respondJellyfin
 import nzbcast.jellyfin.system.auth.AuthenticateUserByName
 import nzbcast.jellyfin.system.auth.AuthenticationResult
 import nzbcast.jellyfin.system.auth.SessionInfoDto
+import nzbcast.jellyfin.system.user.UserDto
 
 private const val DEFAULT_DEVICE_ID = "nzbcast"
 
@@ -34,18 +35,20 @@ internal fun Route.systemRoutes(
         hasConfiguredPassword = true,
     )
 
-    jellyfinGet("/System/Info/Public") {
+    jellyfinGet(SystemPath.PUBLIC_SYSTEM_INFO) {
         call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath)))
     }
-    jellyfinGet("/System/Info") { call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath))) }
-    jellyfinGet("/System/Endpoint") { call.respondJellyfin(EndpointInfo()) }
-    jellyfinGet("/System/Ping") { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
+    jellyfinGet(SystemPath.SYSTEM_INFO) {
+        call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath)))
+    }
+    jellyfinGet(SystemPath.SYSTEM_ENDPOINT) { call.respondJellyfin(EndpointInfo()) }
+    jellyfinGet(SystemPath.SYSTEM_PING) { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
 
-    jellyfinGet("/Sessions") { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
-    jellyfinPost("/Sessions/Logout") { call.respond(HttpStatusCode.NoContent) }
+    jellyfinGet(SystemPath.SESSIONS) { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
+    jellyfinPost(SystemPath.LOGOUT) { call.respond(HttpStatusCode.NoContent) }
 
-    jellyfinGet("/Users/Public") { call.respondJellyfin(listOf(user())) }
-    jellyfinPost("/Users/AuthenticateByName") {
+    jellyfinGet(SystemPath.PUBLIC_USERS) { call.respondJellyfin(listOf(user())) }
+    jellyfinPost(SystemPath.AUTHENTICATE_BY_NAME) {
         val password = call.receiveJellyfin<AuthenticateUserByName>().pw.orEmpty()
         val token = core.signIn(password)
 
@@ -64,8 +67,8 @@ internal fun Route.systemRoutes(
         )
     }
 
-    jellyfinGet("/Users/Me") { call.respondJellyfin(user()) }
-    jellyfinGet("/Users/{userId}") { call.respondJellyfin(user()) }
+    jellyfinGet(SystemPath.CURRENT_USER) { call.respondJellyfin(user()) }
+    jellyfinGet(JellyfinPath.USERS_PREFIX) { call.respondJellyfin(user()) }
 }
 
 /** The address clients reach this API at, as they asked for it. */

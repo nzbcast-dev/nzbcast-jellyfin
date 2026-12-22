@@ -4,6 +4,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import nzbcast.jellyfin.http.JellyfinPath
+import nzbcast.jellyfin.http.TYPE_DISCRIMINATOR
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.jellyfin.items.types.LocationType
@@ -14,11 +15,8 @@ import nzbcast.shared.Ratings
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 
-internal const val TICKS_PER_MINUTE = 600_000_000L
 internal const val POSTER_ASPECT_RATIO = 2.0 / 3.0
-internal const val TICKS_PER_SECOND = 10_000_000L
 internal const val DEFAULT_CONTAINER = MediaContainer.MKV
-internal const val TYPE_DISCRIMINATOR = "Type"
 private const val FALLBACK_PATH_PART = "Item"
 
 /** A library item as Jellyfin describes one: a view, movie, series, season or episode. */

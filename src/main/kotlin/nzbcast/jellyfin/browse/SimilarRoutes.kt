@@ -17,7 +17,7 @@ internal fun Route.similarRoutes(
     images: ItemImages,
     catalog: BrowseCatalog,
 ) {
-    for (path in JellyfinPath.SIMILAR) {
+    for (path in BrowsePath.SIMILAR_PATHS) {
         jellyfinGet(path) {
             val similar = when (val ref = itemRef(call.parameters[JellyfinPath.PARAM_ITEM_ID].orEmpty())) {
                 is ItemRef.Series -> (catalog.show(ref.tmdbId) ?: return@jellyfinGet call.respondUnavailable())

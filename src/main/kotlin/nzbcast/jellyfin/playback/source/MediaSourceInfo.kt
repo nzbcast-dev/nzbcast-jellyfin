@@ -3,7 +3,7 @@ package nzbcast.jellyfin.playback.source
 import kotlinx.serialization.Serializable
 import nzbcast.api.ProbedMedia
 import nzbcast.api.TrackChoice
-import nzbcast.jellyfin.items.TICKS_PER_SECOND
+import nzbcast.jellyfin.TICKS_PER_SECOND
 import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.jellyfin.playback.stream.MediaStream
 import nzbcast.jellyfin.playback.stream.toAudioStream

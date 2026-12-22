@@ -33,29 +33,30 @@ installed: it has the server, it is not loaded by it.
 
 ## Code (`src/main/kotlin/nzbcast/jellyfin`)
 
-Packages are grouped by feature. Each feature package holds its routes together with the Jellyfin models only it
-uses.
+Packages are grouped by feature. Each feature package holds its routes together with their paths (such as
+`BrowsePath`) and the Jellyfin models only it uses.
 
 - Root: `Main.kt`, `JellyfinApiRoutes.kt` (mounts every route group at both `/` and `/jellyfin`, fenced from server
   paths with `JellyfinCors` and `SignInRequired`; a request no route answers is logged as
   `Jellyfin API not answered: ...`, which is how the next piece to build is chosen), `JellyfinServer`,
-  `ItemRef` (the item id scheme, below), and `TitleKey` (the show or movie an item, play target or summary belongs
-  to, and its lookup, `NzbCore.title`).
-- `http`: request plumbing shared by every route: headers, path and query constants, case-insensitive routing,
-  CORS, sign-in, and Jellyfin's JSON.
+  `JellyfinTicks.kt` (Jellyfin's unit of time), `ItemRef` (the item id scheme, below), and `TitleKey` (the show or
+  movie an item, play target or summary belongs to, and its lookup, `NzbCore.title`).
+- `http`: request plumbing shared by every route: headers, query constants, what paths share (`JellyfinPath`),
+  case-insensitive routing, CORS, sign-in, and Jellyfin's JSON.
 - `system`: `SystemRoutes` (server info and sign-in: any username signs in as the one user with the server's
   password, refused until a password is set) and `SocketRoutes` (Jellyfin's live connection, answering keep-alives
   only). `system/auth` holds the sign-in request and result; `system/user` holds `UserDto` and its configuration
   and policy.
 - `client`: `ClientRoutes`, the fixed or empty endpoints clients ask for (branding, display preferences, counts).
 - `items`: the sealed `JellyfinItem` and its kinds, and paging. `items/types` holds the enums items carry;
-  `items/images` holds `ImageRoutes` and TMDB image URLs per item.
+  `items/images` holds TMDB image URLs per item. `items` never imports `browse`, and of `playback` only
+  `playback/source`, which does not import `items` back.
 - `browse`: `BrowseRoutes` mounts the browsing routes: `LibraryRoutes` (trending shows and movies as two libraries,
   item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
-  `SimilarRoutes`, and the search and image routes. `BrowseCatalog` holds the titles, seasons and episodes they list,
-  as Jellyfin items, and looks up one item (`ItemLookup`: found, missing, or TMDB unavailable). `GenreFiltering` and
-  `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes` (Resume
-  and Next Up from the viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds
+  `SimilarRoutes`, `ImageRoutes`, and the search routes. `BrowseCatalog` holds the titles, seasons and episodes they
+  list, as Jellyfin items, and looks up one item (`ItemLookup`: found, missing, or TMDB unavailable). `GenreFiltering`
+  and `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes`
+  (Resume and Next Up from the viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds
   `ItemsQuery` (an `/Items` request, parsed once) and its filter and sort vocabulary; `browse/search` holds
   `SearchRoutes` and search hints.
 - `userdata`: `UserDataRoutes`, and `UserMarks`, which reads and changes the marks: favorites as My List, and played.

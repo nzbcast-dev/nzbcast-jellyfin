@@ -1,4 +1,4 @@
-package nzbcast.jellyfin.items.images
+package nzbcast.jellyfin.browse
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -6,14 +6,14 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
-import nzbcast.jellyfin.browse.BrowseCatalog
-import nzbcast.jellyfin.browse.imageUrl
 import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.jellyfinHead
 import nzbcast.jellyfin.http.jellyfinToken
 import nzbcast.jellyfin.http.query
+import nzbcast.jellyfin.items.images.ItemImages
+import nzbcast.jellyfin.items.images.sizedFor
 
 /** Pictures of items, as redirects to TMDB in the size asked for. */
 internal fun Route.imageRoutes(
@@ -41,7 +41,7 @@ internal fun Route.imageRoutes(
         respondRedirect(url.sizedFor(width))
     }
 
-    for (path in JellyfinPath.IMAGES) {
+    for (path in BrowsePath.IMAGE_PATHS) {
         jellyfinGet(path) { call.respondImage() }
         jellyfinHead(path) { call.respondImage() }
     }

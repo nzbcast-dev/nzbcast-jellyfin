@@ -33,20 +33,33 @@ installed: it has the server, it is not loaded by it.
 
 ## Code (`src/main/kotlin/nzbcast/jellyfin`)
 
-- `JellyfinApiRoutes.kt`: mounts every route group at both `/` and `/jellyfin`, fenced from server paths with
-  `JellyfinCors` and `SignInRequired`. A request no route answers is logged as `Jellyfin API not answered: ...`,
-  which is how the next piece to build is chosen.
-- `SystemRoutes`, `ClientRoutes`: server info, sign-in (any username signs in as the one user with the server's
-  password; refused until a password is set), and fixed/empty client endpoints.
-- `BrowseRoutes`: trending shows and movies as two libraries, genres and TMDB discover filtering, search, seasons,
-  episodes, similar titles, images.
-- `ContinueRoutes`: Resume and Next Up from the viewer's progress.
-- `UserDataRoutes`: favorites as My List, and played marks.
-- `PlaybackRoutes`, `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback to its stream.
-  One release is held per title, so the probe, playback and seeks all hit the same one.
-- `SocketRoutes`: Jellyfin's live connection, answering keep-alives only.
-- `ItemRef`: the item id scheme (below). The sealed API models (`JellyfinItem`, `MediaStream`, `UserDto`, ...) mirror
-  Jellyfin's JSON format without flattening unrelated kinds.
+Packages are grouped by feature. Each feature package holds its routes together with the Jellyfin models only it
+uses.
+
+- Root: `Main.kt`, `JellyfinApiRoutes.kt` (mounts every route group at both `/` and `/jellyfin`, fenced from server
+  paths with `JellyfinCors` and `SignInRequired`; a request no route answers is logged as
+  `Jellyfin API not answered: ...`, which is how the next piece to build is chosen), `JellyfinServer`, and
+  `ItemRef` (the item id scheme, below).
+- `http`: request plumbing shared by every route: headers, path and query constants, case-insensitive routing,
+  CORS, sign-in, and Jellyfin's JSON.
+- `system`: `SystemRoutes` (server info and sign-in: any username signs in as the one user with the server's
+  password, refused until a password is set) and `SocketRoutes` (Jellyfin's live connection, answering keep-alives
+  only). `system/auth` holds the sign-in request and result; `system/user` holds `UserDto` and its configuration
+  and policy.
+- `client`: `ClientRoutes`, the fixed or empty endpoints clients ask for (branding, display preferences, counts).
+- `items`: the sealed `JellyfinItem` and its kinds, and paging. `items/types` holds the enums items carry;
+  `items/images` holds TMDB image URLs per item.
+- `browse`: `BrowseRoutes` (trending shows and movies as two libraries, genres and TMDB discover filtering,
+  search, seasons, episodes, similar titles, images), `BrowseQueries`, `ContinueRoutes` (Resume and Next Up from
+  the viewer's progress), and `SuggestionsRoutes`. `browse/query` holds the filter and sort vocabulary;
+  `browse/search` holds search hints.
+- `userdata`: `UserDataRoutes`, favorites as My List and played marks.
+- `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback
+  to its stream. One release is held per title, so the probe, playback and seeks all hit the same one.
+  `playback/source` holds `MediaSourceInfo`; `playback/stream` holds the sealed `MediaStream` and its tracks.
+
+The sealed API models (`JellyfinItem`, `MediaStream`, `UserDto`, ...) mirror Jellyfin's JSON format without
+flattening unrelated kinds. A sealed type and its subtypes always share a package.
 
 ## Item ids
 

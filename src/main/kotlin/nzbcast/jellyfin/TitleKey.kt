@@ -22,6 +22,7 @@ internal fun TitleSummary.titleKey(): TitleKey = TitleKey(
 internal fun ItemRef.titleKey(): TitleKey? = when (this) {
     ItemRef.ShowsView,
     ItemRef.MoviesView,
+    ItemRef.AnimeView,
     is ItemRef.Genre -> null
     is ItemRef.Movie -> TitleKey(
         type = MediaType.MOVIE,

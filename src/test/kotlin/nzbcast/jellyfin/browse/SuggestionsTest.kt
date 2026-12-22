@@ -9,6 +9,7 @@ import nzbcast.jellyfin.items.MovieItem
 import nzbcast.jellyfin.items.SeriesItem
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -132,7 +133,7 @@ class SuggestionsTest {
 
     @Test
     fun `falls back to interleaved trending movies and shows and respects startIndex and limit`() = runBlocking {
-        core.trendingByType[MediaType.MOVIE] = listOf(
+        core.trendingByList[TrendingList.MOVIES] = listOf(
             summary(
                 type = MediaType.MOVIE,
                 tmdbId = 100,
@@ -146,7 +147,7 @@ class SuggestionsTest {
                 tmdbId = 102,
             ),
         )
-        core.trendingByType[MediaType.SHOW] = listOf(
+        core.trendingByList[TrendingList.SHOWS] = listOf(
             summary(
                 type = MediaType.SHOW,
                 tmdbId = 200,
@@ -179,13 +180,13 @@ class SuggestionsTest {
 
     @Test
     fun `respects types filter and returns empty for unsupported types without fetching`() = runBlocking {
-        core.trendingByType[MediaType.MOVIE] = listOf(
+        core.trendingByList[TrendingList.MOVIES] = listOf(
             summary(
                 type = MediaType.MOVIE,
                 tmdbId = 100,
             ),
         )
-        core.trendingByType[MediaType.SHOW] = listOf(
+        core.trendingByList[TrendingList.SHOWS] = listOf(
             summary(
                 type = MediaType.SHOW,
                 tmdbId = 200,
@@ -224,7 +225,7 @@ class SuggestionsTest {
 
     @Test
     fun `falls back to summary item when detail is unavailable for a candidate`() = runBlocking {
-        core.trendingByType[MediaType.MOVIE] = listOf(
+        core.trendingByList[TrendingList.MOVIES] = listOf(
             summary(
                 type = MediaType.MOVIE,
                 tmdbId = 999,

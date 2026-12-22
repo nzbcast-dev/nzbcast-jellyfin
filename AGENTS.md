@@ -51,8 +51,8 @@ Packages are grouped by feature. Each feature package holds its routes together 
 - `items`: the sealed `JellyfinItem` and its kinds, and paging. `items/types` holds the enums items carry;
   `items/images` holds TMDB image URLs per item. `items` never imports `browse`, and of `playback` only
   `playback/source`, which does not import `items` back.
-- `browse`: `BrowseRoutes` mounts the browsing routes: `LibraryRoutes` (trending shows and movies as two libraries,
-  item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
+- `browse`: `BrowseRoutes` mounts the browsing routes: `LibraryRoutes` (trending shows, movies and anime as three
+  libraries, item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
   `SimilarRoutes`, `ImageRoutes`, and the search routes. `BrowseCatalog` holds the titles, seasons and episodes they
   list, as Jellyfin items, and looks up one item (`ItemLookup`: found, missing, or TMDB unavailable). `GenreFiltering`
   and `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes`
@@ -72,7 +72,8 @@ flattening unrelated kinds. A sealed type and its subtypes always share a packag
 
 Ids are 32 hex digits, like Jellyfin's GUIDs, and encode the item itself, so nothing is stored: kind (2 digits),
 TMDB id (8), season (4), episode (4), then zeros. Kinds: `10` shows library, `11` movies library, `12` genre,
-`31` movie, `21` series, `22` season, `23` episode. Clients may send an id with a GUID's dashes; `itemRef` accepts both.
+`13` anime library, `31` movie, `21` series, `22` season, `23` episode. Clients may send an id with a GUID's dashes; `itemRef`
+accepts both.
 The server and user ids are fixed (`JellyfinServer`), since there is one server and one user.
 
 ## Commands
@@ -94,9 +95,10 @@ them is used too, when present.
 
 After changing Kotlin, and before calling the work done or committing it:
 
-1. Lint every changed file with the IDE's inspections: `lint_files` (`jetbrains` MCP server), or
-   `ide_project_diagnostics` on `src` (`intellij-index`) after a wide change. Sync first with `ide_sync_files`.
-   Trust an empty result only when every file was analyzed: no `timedOut` or `notAnalyzedReason`, `complete` true.
+1. Lint every changed file with the IDE's inspections: `lint_files` (`jetbrains` MCP server). Sync first with
+   `ide_sync_files`. After a wide change, also run `ide_project_diagnostics` on `src` (`intellij-index`), never
+   instead: it leaves out weak warnings, such as "Use destructuring declaration". Trust an empty result only when every
+   file was analyzed: no `timedOut` or `notAnalyzedReason`, `complete` true.
 2. Fix every `ERROR` and `WARNING`, except "never used" ones, which are fine to leave: enums list every value Jellyfin
    defines. Never add `@Suppress`.
 3. Read each `WEAK WARNING` as a suggestion: take it when the code reads better, and otherwise leave it.

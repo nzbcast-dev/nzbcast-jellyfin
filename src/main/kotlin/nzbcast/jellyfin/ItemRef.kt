@@ -9,6 +9,8 @@ internal sealed interface ItemRef {
 
     data object MoviesView : ItemRef
 
+    data object AnimeView : ItemRef
+
     data class Genre(val tmdbId: Int) : ItemRef
 
     data class Movie(val tmdbId: Int) : ItemRef
@@ -30,6 +32,7 @@ internal sealed interface ItemRef {
 private const val SHOWS_VIEW = 0x10
 private const val MOVIES_VIEW = 0x11
 private const val GENRE = 0x12
+private const val ANIME_VIEW = 0x13
 private const val MOVIE = 0x31
 private const val SERIES = 0x21
 private const val SEASON = 0x22
@@ -40,6 +43,7 @@ internal fun ItemRef.id(): String {
     val [kind, tmdbId, season, episode] = when (this) {
         ItemRef.ShowsView -> listOf(SHOWS_VIEW, 0, 0, 0)
         ItemRef.MoviesView -> listOf(MOVIES_VIEW, 0, 0, 0)
+        ItemRef.AnimeView -> listOf(ANIME_VIEW, 0, 0, 0)
         is ItemRef.Genre -> listOf(GENRE, tmdbId, 0, 0)
         is ItemRef.Movie -> listOf(MOVIE, tmdbId, 0, 0)
         is ItemRef.Series -> listOf(SERIES, tmdbId, 0, 0)
@@ -62,6 +66,7 @@ internal fun itemRef(id: String): ItemRef? {
     return when (kind) {
         SHOWS_VIEW -> ItemRef.ShowsView
         MOVIES_VIEW -> ItemRef.MoviesView
+        ANIME_VIEW -> ItemRef.AnimeView
         GENRE -> ItemRef.Genre(tmdbId)
         MOVIE -> ItemRef.Movie(tmdbId)
         SERIES -> ItemRef.Series(tmdbId)

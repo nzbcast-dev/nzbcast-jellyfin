@@ -26,6 +26,7 @@ import nzbcast.shared.Ratings
 import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -369,5 +370,43 @@ class BrowseQueryTest {
                 types = listOf(BaseItemKind.SERIES),
             ),
         )
+    }
+
+    @Test
+    fun `anime is filed under its own library`() = runBlocking {
+        val anime = core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 30,
+            genres = listOf("Animation", "Comedy"),
+            anime = true,
+        )
+        val other = core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 31,
+            genres = listOf("Animation"),
+            anime = true,
+        )
+        core.trendingByList[TrendingList.ANIME] = listOf(anime.summary, other.summary)
+        core.genresByType[MediaType.SHOW] = listOf(
+            Genre(id = 16, name = "Animation"),
+            Genre(id = 35, name = "Comedy"),
+        )
+        val library = ItemRef.AnimeView.id()
+
+        assertEquals(
+            expected = listOf(library),
+            actual = catalog.ancestors(ItemRef.Series(30))?.map { it.id },
+        )
+        assertEquals(
+            expected = listOf(library, library),
+            actual = catalog.trending(TrendingList.ANIME).map { (it as SeriesItem).parentId },
+        )
+
+        val comedies = catalog.animeByGenres(listOf(16, 35)).map { it as SeriesItem }
+        assertEquals(
+            expected = listOf(ItemRef.Series(30).id() to library),
+            actual = comedies.map { it.id to it.parentId },
+        )
+        assertEquals(emptyList(), catalog.animeByGenres(listOf(999)))
     }
 }

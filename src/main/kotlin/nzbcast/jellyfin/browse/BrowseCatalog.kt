@@ -12,17 +12,22 @@ import nzbcast.jellyfin.items.EpisodeItem
 import nzbcast.jellyfin.items.JellyfinItem
 import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.SeasonItem
+import nzbcast.jellyfin.items.animeView
 import nzbcast.jellyfin.items.images.ItemImages
+import nzbcast.jellyfin.items.libraryView
 import nzbcast.jellyfin.items.markFavorite
 import nzbcast.jellyfin.items.moviesView
 import nzbcast.jellyfin.items.page
 import nzbcast.jellyfin.items.showsView
 import nzbcast.jellyfin.items.toGenreItem
 import nzbcast.jellyfin.items.toJellyfinItem
+import nzbcast.jellyfin.items.toSeriesItem
 import nzbcast.jellyfin.title
+import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.SeasonSummary
 import nzbcast.shared.TitleDetail
+import nzbcast.shared.TrendingList
 
 /**
  * The shows and movies the browse routes list, as Jellyfin items. Lists are empty when TMDB cannot be reached; a
@@ -36,6 +41,7 @@ internal class BrowseCatalog(
     suspend fun item(ref: ItemRef): ItemLookup = when (ref) {
         ItemRef.ShowsView -> ItemLookup.Found(showsView())
         ItemRef.MoviesView -> ItemLookup.Found(moviesView())
+        ItemRef.AnimeView -> ItemLookup.Found(animeView())
         is ItemRef.Genre -> {
             val genre = core.genres().orEmpty().firstOrNull { it.id == ref.tmdbId }
             ItemLookup.of(genre?.toGenreItem())
@@ -71,20 +77,41 @@ internal class BrowseCatalog(
     suspend fun ancestors(ref: ItemRef): List<JellyfinItem>? = when (ref) {
         ItemRef.ShowsView,
         ItemRef.MoviesView,
+        ItemRef.AnimeView,
         is ItemRef.Genre -> emptyList()
         is ItemRef.Movie -> listOf(moviesView())
-        is ItemRef.Series -> listOf(showsView())
+        is ItemRef.Series -> show(ref.tmdbId)?.let { listOf(it.libraryView()) }
         is ItemRef.Season -> show(ref.tmdbId)?.let { show ->
-            listOf(show.toJellyfinItem(images), showsView())
+            listOf(show.toJellyfinItem(images), show.libraryView())
         }
         is ItemRef.Episode -> show(ref.tmdbId)?.let { show ->
             val season = show.seasonItems().firstOrNull { it.indexNumber == ref.season }
-            listOfNotNull(season, show.toJellyfinItem(images), showsView())
+            listOfNotNull(season, show.toJellyfinItem(images), show.libraryView())
         }
     }
 
-    suspend fun trending(type: MediaType): List<JellyfinItem> =
-        core.trending(type).orEmpty().map { it.toJellyfinItem(images) }
+    suspend fun trending(list: TrendingList): List<JellyfinItem> = core.trending(list).orEmpty().map { title ->
+        if (list == TrendingList.ANIME) {
+            title.toSeriesItem(images).copy(parentId = ItemRef.AnimeView.id())
+        } else {
+            title.toJellyfinItem(images)
+        }
+    }
+
+    /** The trending anime in every one of [genreIds]. Lists do not say a title's genres, so each is loaded in full. */
+    suspend fun animeByGenres(genreIds: List<Int>): List<JellyfinItem> {
+        val wanted = core.genres(MediaType.SHOW).orEmpty().filter { it.id in genreIds }.map { it.name }
+        if (wanted.size < genreIds.size) return emptyList()
+
+        val shows = coroutineScope {
+            core.trending(TrendingList.ANIME).orEmpty()
+                .map { async { core.title(it.titleKey()) } }
+                .awaitAll()
+        }
+        return shows.filterNotNull()
+            .filter { it.genres.containsAll(wanted) }
+            .map { it.toJellyfinItem(images) }
+    }
 
     suspend fun byGenres(
         type: MediaType,
@@ -165,10 +192,10 @@ internal class BrowseCatalog(
 
     /** [items] with the shows and movies in My List marked favorites, which lists from TMDB do not know. */
     suspend fun withFavorites(items: List<JellyfinItem>): List<JellyfinItem> {
-        val favorites = core.myList().map { title ->
-            when (title.type) {
-                MediaType.SHOW -> ItemRef.Series(title.tmdbId).id()
-                MediaType.MOVIE -> ItemRef.Movie(title.tmdbId).id()
+        val favorites = core.myList().map { (val type, val tmdbId) ->
+            when (type) {
+                MediaType.SHOW -> ItemRef.Series(tmdbId).id()
+                MediaType.MOVIE -> ItemRef.Movie(tmdbId).id()
             }
         }.toSet()
 

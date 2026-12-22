@@ -11,6 +11,7 @@ import nzbcast.jellyfin.id
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
+import nzbcast.shared.TrendingList
 
 /** What a client asks `/Items` for. Values it sends that are not known are left out. */
 internal data class ItemsQuery(
@@ -40,7 +41,23 @@ internal data class ItemsQuery(
     val titleTypes: List<MediaType>
         get() = buildList {
             if (parent != ItemRef.MoviesView && wants(BaseItemKind.SERIES)) add(MediaType.SHOW)
-            if (parent != ItemRef.ShowsView && wants(BaseItemKind.MOVIE)) add(MediaType.MOVIE)
+            if (
+                parent != ItemRef.ShowsView &&
+                parent != ItemRef.AnimeView &&
+                wants(BaseItemKind.MOVIE)
+            ) {
+                add(MediaType.MOVIE)
+            }
+        }
+
+    /** The trending titles to list: a library's own, or every kind wanted, anime last. */
+    val trendingLists: List<TrendingList>
+        get() = listOf(TrendingList.SHOWS, TrendingList.MOVIES, TrendingList.ANIME).filter { list ->
+            list.type in titleTypes && when (parent) {
+                ItemRef.ShowsView -> list == TrendingList.SHOWS
+                ItemRef.AnimeView -> list == TrendingList.ANIME
+                else -> true
+            }
         }
 
     /** Whether a show's episodes are wanted all together and in show order, so a page needs only its own seasons. */

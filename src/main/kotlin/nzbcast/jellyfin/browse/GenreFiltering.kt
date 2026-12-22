@@ -13,7 +13,7 @@ internal fun genreScopeOf(
     types: List<BaseItemKind>,
 ): MediaType? = when {
     parent == ItemRef.MoviesView -> MediaType.MOVIE
-    parent == ItemRef.ShowsView -> MediaType.SHOW
+    parent == ItemRef.ShowsView || parent == ItemRef.AnimeView -> MediaType.SHOW
     types == listOf(BaseItemKind.MOVIE) -> MediaType.MOVIE
     types == listOf(BaseItemKind.SERIES) -> MediaType.SHOW
     else -> null

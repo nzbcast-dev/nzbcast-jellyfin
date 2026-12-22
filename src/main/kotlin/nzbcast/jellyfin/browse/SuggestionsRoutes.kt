@@ -19,6 +19,7 @@ import nzbcast.jellyfin.title
 import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 
 private const val DEFAULT_SUGGESTIONS_LIMIT = 6
 private const val MAX_SUGGESTIONS_LIMIT = 20
@@ -124,13 +125,13 @@ private suspend fun NzbCore.suggestionCandidates(
 
     val pickedKeys = excluded + fromSeeds.map { it.titleKey() }
 
-    val trendingTypes = buildList {
-        if (wantsMovies) add(MediaType.MOVIE)
-        if (wantsShows) add(MediaType.SHOW)
+    val wantedLists = buildList {
+        if (wantsMovies) add(TrendingList.MOVIES)
+        if (wantsShows) add(TrendingList.SHOWS)
     }
     val trendingLists = coroutineScope {
-        trendingTypes.map { mediaType ->
-            async { trending(mediaType).orEmpty() }
+        wantedLists.map { list ->
+            async { trending(list).orEmpty() }
         }.awaitAll()
     }
 

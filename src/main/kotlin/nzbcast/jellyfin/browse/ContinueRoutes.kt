@@ -8,22 +8,24 @@ import kotlinx.coroutines.coroutineScope
 import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
 import nzbcast.jellyfin.ItemRef
-import nzbcast.jellyfin.TitleKey
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
 import nzbcast.jellyfin.http.limit
 import nzbcast.jellyfin.http.query
 import nzbcast.jellyfin.http.respondJellyfin
+import nzbcast.jellyfin.id
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.EpisodeItem
 import nzbcast.jellyfin.items.JellyfinItem
 import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.images.ItemImages
+import nzbcast.jellyfin.items.libraryView
 import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.title
 import nzbcast.jellyfin.titleKey
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
+import nzbcast.shared.TitleDetail
 
 /**
  * Resume and Next Up, backed by Continue watching progress. Each show there has one episode to play next: one stopped
@@ -59,24 +61,33 @@ internal suspend fun NzbCore.continueItems(
     started: Boolean,
 ): List<JellyfinItem> = coroutineScope {
     continueWatching()
-        .filter { title ->
+        .filter { (val type, val tmdbId) ->
             when (only) {
-                null -> title.type == MediaType.SHOW || started
-                is ItemRef.Series -> title.type == MediaType.SHOW && title.tmdbId == only.tmdbId
-                ItemRef.ShowsView -> title.type == MediaType.SHOW
-                ItemRef.MoviesView -> title.type == MediaType.MOVIE && started
+                null -> type == MediaType.SHOW || started
+                is ItemRef.Series -> type == MediaType.SHOW && tmdbId == only.tmdbId
+                ItemRef.ShowsView,
+                ItemRef.AnimeView -> type == MediaType.SHOW
+                ItemRef.MoviesView -> type == MediaType.MOVIE && started
                 else -> false
             }
         }
         .map { it.titleKey() }
         .map { key ->
             async {
-                when (key.type) {
-                    MediaType.SHOW -> nextEpisode(
-                        key = key,
+                val title = title(key) ?: return@async null
+                val inLibrary = when (only) {
+                    ItemRef.ShowsView,
+                    ItemRef.AnimeView -> title.libraryView().id == only.id()
+                    else -> true
+                }
+
+                when {
+                    !inLibrary -> null
+                    key.type == MediaType.SHOW -> nextEpisode(
+                        show = title,
                         images = images,
                     )
-                    MediaType.MOVIE -> title(key)?.toJellyfinItem(images)
+                    else -> title.toJellyfinItem(images)
                 }
             }
         }
@@ -86,17 +97,16 @@ internal suspend fun NzbCore.continueItems(
 }
 
 private suspend fun NzbCore.nextEpisode(
-    key: TitleKey,
+    show: TitleDetail,
     images: ItemImages,
 ): EpisodeItem? {
-    val show = title(key) ?: return null
-    val target = show.resume?.target as? PlayTarget.Episode ?: return null
+    (val season, val number = episode) = show.resume?.target as? PlayTarget.Episode ?: return null
 
     val episodes = episodes(
-        tmdbId = key.tmdbId,
-        season = target.season,
+        tmdbId = show.summary.tmdbId,
+        season = season,
     )
-    val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null
+    val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == number } ?: return null
 
     return episode.toJellyfinItem(
         show = show,

@@ -137,4 +137,24 @@ class ContinueItemsTest {
             ),
         )
     }
+
+    @Test
+    fun `a library continues only its own shows`() {
+        core.details[MediaType.SHOW to 1] = core.details.getValue(MediaType.SHOW to 1).copy(anime = true)
+
+        assertEquals(
+            expected = 1,
+            actual = continueItems(
+                only = ItemRef.AnimeView,
+                started = true,
+            ).size,
+        )
+        assertEquals(
+            expected = 0,
+            actual = continueItems(
+                only = ItemRef.ShowsView,
+                started = true,
+            ).size,
+        )
+    }
 }

@@ -23,7 +23,7 @@ import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.page
 import nzbcast.jellyfin.items.toJellyfinItem
 import nzbcast.jellyfin.items.types.BaseItemKind
-import nzbcast.shared.MediaType
+import nzbcast.shared.TrendingList
 
 /**
  * Listing and opening items: libraries, filters, latest, one item and its ancestors. Paths come in two forms, with and
@@ -51,12 +51,15 @@ internal fun Route.libraryRoutes(
             val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
 
             val latest = when (parent) {
-                ItemRef.MoviesView -> catalog.trending(MediaType.MOVIE)
-                ItemRef.ShowsView -> catalog.trending(MediaType.SHOW)
-                null -> when {
-                    types == listOf(BaseItemKind.MOVIE) -> catalog.trending(MediaType.MOVIE)
-                    types == listOf(BaseItemKind.SERIES) -> catalog.trending(MediaType.SHOW)
-                    else -> catalog.trending(MediaType.SHOW) + catalog.trending(MediaType.MOVIE)
+                ItemRef.MoviesView -> catalog.trending(TrendingList.MOVIES)
+                ItemRef.ShowsView -> catalog.trending(TrendingList.SHOWS)
+                ItemRef.AnimeView -> catalog.trending(TrendingList.ANIME)
+                null -> when (types) {
+                    listOf(BaseItemKind.MOVIE) -> catalog.trending(TrendingList.MOVIES)
+                    listOf(BaseItemKind.SERIES) ->
+                        catalog.trending(TrendingList.SHOWS) + catalog.trending(TrendingList.ANIME)
+                    else -> listOf(TrendingList.SHOWS, TrendingList.MOVIES, TrendingList.ANIME)
+                        .flatMap { catalog.trending(it) }
                 }
                 else -> emptyList()
             }
@@ -116,10 +119,14 @@ internal suspend fun itemsPage(
         )
         query.wantsGenre -> {
             val genreIds = core.resolveGenreIds(query)
-            if (genreIds.isEmpty()) {
-                emptyList()
-            } else {
-                query.titleTypes.flatMap { type ->
+            when {
+                genreIds.isEmpty() -> emptyList()
+                parent == ItemRef.AnimeView -> if (query.titleTypes.isEmpty()) {
+                    emptyList()
+                } else {
+                    catalog.animeByGenres(genreIds)
+                }
+                else -> query.titleTypes.flatMap { type ->
                     catalog.byGenres(
                         type = type,
                         genreIds = genreIds,
@@ -129,7 +136,8 @@ internal suspend fun itemsPage(
         }
         parent == null ||
             parent == ItemRef.ShowsView ||
-            parent == ItemRef.MoviesView -> query.titleTypes.flatMap { catalog.trending(it) }
+            parent == ItemRef.MoviesView ||
+            parent == ItemRef.AnimeView -> query.trendingLists.flatMap { catalog.trending(it) }
         parent is ItemRef.Series && BaseItemKind.EPISODE in query.types -> {
             if (query.wantsPlainEpisodes) {
                 return catalog.episodePage(

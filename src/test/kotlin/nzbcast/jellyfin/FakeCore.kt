@@ -18,13 +18,14 @@ import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.Source
 import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
+import nzbcast.shared.TrendingList
 import nzbcast.shared.WatchedChange
 
 /** A server with the titles, episodes and progress a test gives it, which records what it was asked. */
 internal class FakeCore : NzbCore {
     val details = mutableMapOf<Pair<MediaType, Int>, TitleDetail>()
     val seasons = mutableMapOf<Pair<Int, Int>, List<EpisodeSummary>>()
-    val trendingByType = mutableMapOf<MediaType, List<TitleSummary>>()
+    val trendingByList = mutableMapOf<TrendingList, List<TitleSummary>>()
     val genresByType = mutableMapOf<MediaType, List<Genre>>()
     val byGenresResults = mutableMapOf<Pair<MediaType, List<Int>>, List<TitleSummary>>()
     var started = listOf<TitleSummary>()
@@ -52,6 +53,7 @@ internal class FakeCore : NzbCore {
         inMyList: Boolean = false,
         resume: ResumePoint? = null,
         genres: List<String> = emptyList(),
+        anime: Boolean = false,
         backdropUrl: String? = null,
         similar: List<TitleSummary> = emptyList(),
     ): TitleDetail {
@@ -66,6 +68,7 @@ internal class FakeCore : NzbCore {
             overview = "",
             runtimeMinutes = 60,
             genres = genres,
+            anime = anime,
             backdropUrl = backdropUrl,
             imdbId = null,
             ratings = Ratings(
@@ -121,8 +124,8 @@ internal class FakeCore : NzbCore {
 
     override fun isStreaming(streamId: String): Boolean = streaming
 
-    override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> =
-        Outcome.Ok(trendingByType[type].orEmpty())
+    override suspend fun trending(list: TrendingList): Outcome<List<TitleSummary>> =
+        Outcome.Ok(trendingByList[list].orEmpty())
 
     override suspend fun genres(type: MediaType?): Outcome<List<Genre>> = Outcome.Ok(
         if (type != null) {

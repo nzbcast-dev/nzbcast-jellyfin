@@ -65,6 +65,7 @@ internal fun TitleDetail.toSeriesItem(images: ItemImages): SeriesItem {
     val id = ItemRef.Series(summary.tmdbId).id()
     val base = summary.toSeriesItem(images)
     return base.copy(
+        parentId = libraryView().id,
         overview = overview,
         genres = genres,
         communityRating = ratings.communityRating(),

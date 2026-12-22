@@ -93,7 +93,7 @@ internal fun Route.libraryRoutes(
 }
 
 /** The page of items [query] asks for; null when TMDB cannot be reached. */
-private suspend fun itemsPage(
+internal suspend fun itemsPage(
     query: ItemsQuery,
     core: NzbCore,
     images: ItemImages,
@@ -130,11 +130,20 @@ private suspend fun itemsPage(
         parent == null ||
             parent == ItemRef.ShowsView ||
             parent == ItemRef.MoviesView -> query.titleTypes.flatMap { catalog.trending(it) }
-        parent is ItemRef.Series && BaseItemKind.EPISODE in query.types -> return catalog.episodePage(
-            tmdbId = parent.tmdbId,
-            startIndex = query.startIndex,
-            limit = query.limit,
-        )
+        parent is ItemRef.Series && BaseItemKind.EPISODE in query.types -> {
+            if (query.wantsPlainEpisodes) {
+                return catalog.episodePage(
+                    tmdbId = parent.tmdbId,
+                    startIndex = query.startIndex,
+                    limit = query.limit,
+                )
+            }
+
+            catalog.episodes(
+                tmdbId = parent.tmdbId,
+                seasons = null,
+            ) ?: return null
+        }
         parent is ItemRef.Series -> catalog.seasons(parent.tmdbId) ?: return null
         parent is ItemRef.Season -> catalog.episodes(
             tmdbId = parent.tmdbId,
@@ -145,6 +154,7 @@ private suspend fun itemsPage(
 
     val filtered = catalog.withFavorites(found).applyItemQuery(
         excludeTypes = query.excludeTypes,
+        excludeIds = query.excludeIds,
         isPlayed = query.isPlayed,
         filters = query.filters,
         sortBy = query.sortBy,

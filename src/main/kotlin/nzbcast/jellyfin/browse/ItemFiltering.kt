@@ -9,9 +9,10 @@ import nzbcast.jellyfin.items.MovieItem
 import nzbcast.jellyfin.items.SeriesItem
 import nzbcast.jellyfin.items.types.BaseItemKind
 
-/** Applies type exclusion, played filters and sorting from `/Items`. */
+/** Applies type and item exclusion, played filters and sorting from `/Items`. */
 internal fun List<JellyfinItem>.applyItemQuery(
     excludeTypes: Set<BaseItemKind> = emptySet(),
+    excludeIds: Set<String> = emptySet(),
     isPlayed: Boolean? = null,
     filters: Set<ItemFilter> = emptySet(),
     sortBy: ItemSortBy? = null,
@@ -25,11 +26,12 @@ internal fun List<JellyfinItem>.applyItemQuery(
 
     val filtered = filter { item ->
         item.kind !in excludeTypes &&
+            item.id !in excludeIds &&
             (playedFilter == null || (item.userData?.played == true) == playedFilter)
     }
 
     val sorted = when (sortBy) {
-        ItemSortBy.SORT_NAME,
+        ItemSortBy.SORT_NAME -> filtered.sortedWith(sortNameOrder)
         ItemSortBy.NAME -> filtered.sortedBy { it.name.lowercase() }
         ItemSortBy.PRODUCTION_YEAR -> filtered.sortedBy {
             when (it) {
@@ -46,10 +48,17 @@ internal fun List<JellyfinItem>.applyItemQuery(
             }
         }
         ItemSortBy.PREMIERE_DATE -> filtered.sortedBy { (it as? EpisodeItem)?.premiereDate.orEmpty() }
+        ItemSortBy.RANDOM -> return filtered.shuffled()
         ItemSortBy.DATE_PLAYED,
-        ItemSortBy.RANDOM,
         null -> return filtered
     }
 
     return if (sortOrder == SortOrder.DESCENDING) sorted.reversed() else sorted
 }
+
+/** Jellyfin's sort name: an episode's starts with its season and number, so episodes sort in show order. */
+private val sortNameOrder: Comparator<JellyfinItem> = compareBy(
+    { (it as? EpisodeItem)?.parentIndexNumber ?: 0 },
+    { (it as? EpisodeItem)?.indexNumber ?: 0 },
+    { it.name.lowercase() },
+)

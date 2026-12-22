@@ -5,6 +5,7 @@ internal object JellyfinQuery {
     const val PARENT_ID = "ParentId"
     const val INCLUDE_ITEM_TYPES = "IncludeItemTypes"
     const val EXCLUDE_ITEM_TYPES = "ExcludeItemTypes"
+    const val EXCLUDE_ITEM_IDS = "ExcludeItemIds"
     const val TYPE = "Type"
     const val SEARCH_TERM = "SearchTerm"
     const val IS_FAVORITE = "IsFavorite"

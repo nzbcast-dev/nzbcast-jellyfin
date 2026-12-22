@@ -7,6 +7,7 @@ import nzbcast.jellyfin.http.limit
 import nzbcast.jellyfin.http.query
 import nzbcast.jellyfin.http.queryValues
 import nzbcast.jellyfin.http.startIndex
+import nzbcast.jellyfin.id
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
@@ -17,6 +18,7 @@ internal data class ItemsQuery(
     val ids: List<String> = emptyList(),
     val types: List<BaseItemKind> = emptyList(),
     val excludeTypes: Set<BaseItemKind> = emptySet(),
+    val excludeIds: Set<String> = emptySet(),
     val searchTerm: String? = null,
     val filters: Set<ItemFilter> = emptySet(),
     val isPlayed: Boolean? = null,
@@ -41,6 +43,15 @@ internal data class ItemsQuery(
             if (parent != ItemRef.ShowsView && wants(BaseItemKind.MOVIE)) add(MediaType.MOVIE)
         }
 
+    /** Whether a show's episodes are wanted all together and in show order, so a page needs only its own seasons. */
+    val wantsPlainEpisodes: Boolean
+        get() {
+            val inShowOrder = sortBy == null || (sortBy == ItemSortBy.SORT_NAME && sortOrder != SortOrder.DESCENDING)
+            val unfiltered = isPlayed == null && filters.isEmpty() && excludeIds.isEmpty()
+
+            return inShowOrder && unfiltered && BaseItemKind.EPISODE !in excludeTypes
+        }
+
     /** Whether items of [kind] are asked for; naming no types asks for all of them. */
     fun wants(kind: BaseItemKind): Boolean = types.isEmpty() || kind in types
 }
@@ -50,6 +61,7 @@ internal fun ApplicationCall.itemsQuery(): ItemsQuery = ItemsQuery(
     ids = queryValues(JellyfinQuery.IDS),
     types = queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse),
     excludeTypes = queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet(),
+    excludeIds = queryValues(JellyfinQuery.EXCLUDE_ITEM_IDS).mapNotNull { itemRef(it)?.id() }.toSet(),
     searchTerm = query(JellyfinQuery.SEARCH_TERM),
     filters = queryValues(JellyfinQuery.FILTERS).mapNotNull(ItemFilter::parse).toSet(),
     isPlayed = query(JellyfinQuery.IS_PLAYED)?.toBooleanStrictOrNull(),

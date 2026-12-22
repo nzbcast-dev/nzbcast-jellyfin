@@ -6,8 +6,8 @@ import io.ktor.server.routing.Route
 import nzbcast.api.NzbCore
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.browse.query.ItemFilter
-import nzbcast.jellyfin.browse.query.ItemSortBy
-import nzbcast.jellyfin.browse.query.SortOrder
+import nzbcast.jellyfin.browse.query.ItemsQuery
+import nzbcast.jellyfin.browse.query.itemsQuery
 import nzbcast.jellyfin.http.JellyfinPath
 import nzbcast.jellyfin.http.JellyfinQuery
 import nzbcast.jellyfin.http.jellyfinGet
@@ -15,9 +15,9 @@ import nzbcast.jellyfin.http.limit
 import nzbcast.jellyfin.http.query
 import nzbcast.jellyfin.http.queryValues
 import nzbcast.jellyfin.http.respondJellyfin
-import nzbcast.jellyfin.http.startIndex
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.JellyfinItem
+import nzbcast.jellyfin.items.JellyfinItemPage
 import nzbcast.jellyfin.items.SeasonItem
 import nzbcast.jellyfin.items.images.ItemImages
 import nzbcast.jellyfin.items.page
@@ -36,107 +36,14 @@ internal fun Route.libraryRoutes(
 ) {
     for (prefix in listOf("", JellyfinPath.USERS_PREFIX)) {
         jellyfinGet("$prefix${JellyfinPath.ITEMS}") {
-            val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
-            val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
-            val excludeTypes = call.queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES)
-                .mapNotNull(BaseItemKind::parse)
-                .toSet()
-            val wants = { type: BaseItemKind -> types.isEmpty() || type in types }
+            val page = itemsPage(
+                query = call.itemsQuery(),
+                core = core,
+                images = images,
+                catalog = catalog,
+            ) ?: return@jellyfinGet call.respondUnavailable()
 
-            val search = call.query(JellyfinQuery.SEARCH_TERM)
-            val ids = call.queryValues(JellyfinQuery.IDS)
-
-            val filters = call.queryValues(JellyfinQuery.FILTERS).mapNotNull(ItemFilter::parse).toSet()
-            val isPlayed = call.query(JellyfinQuery.IS_PLAYED)?.toBooleanStrictOrNull()
-            val favorites = call.query(JellyfinQuery.IS_FAVORITE)?.toBooleanStrictOrNull() == true ||
-                ItemFilter.IS_FAVORITE in filters
-
-            val sortBy = call.queryValues(JellyfinQuery.SORT_BY).firstNotNullOfOrNull(ItemSortBy::parse)
-            val sortOrder = call.query(JellyfinQuery.SORT_ORDER)?.let(SortOrder::parse)
-
-            val genreScope = genreScopeOf(
-                parent = parent,
-                types = types,
-            )
-
-            val requestedGenres = call.queryValues(JellyfinQuery.GENRES)
-                .flatMap { it.split('|') }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-            val requestedGenreIds = call.queryValues(JellyfinQuery.GENRE_IDS)
-                .flatMap { it.split('|') }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-
-            val genreIds = core.resolveGenreIds(
-                parent = parent,
-                rawGenreIds = requestedGenreIds,
-                genreNames = requestedGenres,
-                scope = genreScope,
-            )
-            val genreFiltered = parent is ItemRef.Genre ||
-                requestedGenres.isNotEmpty() ||
-                requestedGenreIds.isNotEmpty()
-
-            // Shows first; a library lists only its own kind.
-            val titleTypes = buildList {
-                if (parent != ItemRef.MoviesView && wants(BaseItemKind.SERIES)) add(MediaType.SHOW)
-                if (parent != ItemRef.ShowsView && wants(BaseItemKind.MOVIE)) add(MediaType.MOVIE)
-            }
-
-            val found = when {
-                ids.isNotEmpty() -> catalog.items(ids).filter { wants(it.kind) }
-                ItemFilter.IS_RESUMABLE in filters -> core.continueItems(
-                    images = images,
-                    only = parent,
-                    started = true,
-                ).filter { wants(it.kind) }
-                favorites -> core.myList().mapNotNull { title ->
-                    when (title.type) {
-                        MediaType.SHOW -> title.toJellyfinItem(images).takeIf { wants(BaseItemKind.SERIES) }
-                        MediaType.MOVIE -> title.toJellyfinItem(images).takeIf { wants(BaseItemKind.MOVIE) }
-                    }
-                }
-                search != null -> catalog.search(
-                    query = search,
-                    shows = wants(BaseItemKind.SERIES),
-                    movies = wants(BaseItemKind.MOVIE),
-                )
-                genreFiltered && genreIds.isEmpty() -> emptyList()
-                genreFiltered -> titleTypes.flatMap { type ->
-                    catalog.byGenres(
-                        type = type,
-                        genreIds = genreIds,
-                    )
-                }
-                parent == null ||
-                    parent == ItemRef.ShowsView ||
-                    parent == ItemRef.MoviesView -> titleTypes.flatMap { catalog.trending(it) }
-                parent is ItemRef.Series && BaseItemKind.EPISODE in types -> return@jellyfinGet call.respondJellyfin(
-                    catalog.episodePage(
-                        tmdbId = parent.tmdbId,
-                        startIndex = call.startIndex(),
-                        limit = call.limit(),
-                    ) ?: return@jellyfinGet call.respondUnavailable(),
-                )
-                parent is ItemRef.Series -> catalog.seasons(parent.tmdbId)
-                    ?: return@jellyfinGet call.respondUnavailable()
-                parent is ItemRef.Season -> catalog.episodes(
-                    tmdbId = parent.tmdbId,
-                    seasons = listOf(parent.season),
-                ) ?: return@jellyfinGet call.respondUnavailable()
-                else -> emptyList()
-            }
-
-            val filtered = catalog.withFavorites(found).applyItemQuery(
-                excludeTypes = excludeTypes,
-                isPlayed = isPlayed,
-                filters = filters,
-                sortBy = sortBy,
-                sortOrder = sortOrder,
-            )
-
-            call.respondJellyfin(filtered.page(call))
+            call.respondJellyfin(page)
         }
 
         jellyfinGet("$prefix${JellyfinPath.LATEST_ITEMS}") {
@@ -183,4 +90,69 @@ internal fun Route.libraryRoutes(
             call.respondJellyfin(chain)
         }
     }
+}
+
+/** The page of items [query] asks for; null when TMDB cannot be reached. */
+private suspend fun itemsPage(
+    query: ItemsQuery,
+    core: NzbCore,
+    images: ItemImages,
+    catalog: BrowseCatalog,
+): JellyfinItemPage? {
+    val parent = query.parent
+
+    val found = when {
+        query.ids.isNotEmpty() -> catalog.items(query.ids).filter { query.wants(it.kind) }
+        ItemFilter.IS_RESUMABLE in query.filters -> core.continueItems(
+            images = images,
+            only = parent,
+            started = true,
+        ).filter { query.wants(it.kind) }
+        query.wantsFavorites -> core.myList().map { it.toJellyfinItem(images) }.filter { query.wants(it.kind) }
+        query.searchTerm != null -> catalog.search(
+            query = query.searchTerm,
+            shows = query.wants(BaseItemKind.SERIES),
+            movies = query.wants(BaseItemKind.MOVIE),
+        )
+        query.wantsGenre -> {
+            val genreIds = core.resolveGenreIds(query)
+            if (genreIds.isEmpty()) {
+                emptyList()
+            } else {
+                query.titleTypes.flatMap { type ->
+                    catalog.byGenres(
+                        type = type,
+                        genreIds = genreIds,
+                    )
+                }
+            }
+        }
+        parent == null ||
+            parent == ItemRef.ShowsView ||
+            parent == ItemRef.MoviesView -> query.titleTypes.flatMap { catalog.trending(it) }
+        parent is ItemRef.Series && BaseItemKind.EPISODE in query.types -> return catalog.episodePage(
+            tmdbId = parent.tmdbId,
+            startIndex = query.startIndex,
+            limit = query.limit,
+        )
+        parent is ItemRef.Series -> catalog.seasons(parent.tmdbId) ?: return null
+        parent is ItemRef.Season -> catalog.episodes(
+            tmdbId = parent.tmdbId,
+            seasons = listOf(parent.season),
+        ) ?: return null
+        else -> emptyList()
+    }
+
+    val filtered = catalog.withFavorites(found).applyItemQuery(
+        excludeTypes = query.excludeTypes,
+        isPlayed = query.isPlayed,
+        filters = query.filters,
+        sortBy = query.sortBy,
+        sortOrder = query.sortOrder,
+    )
+
+    return filtered.page(
+        startIndex = query.startIndex,
+        limit = query.limit,
+    )
 }

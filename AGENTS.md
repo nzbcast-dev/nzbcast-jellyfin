@@ -54,9 +54,10 @@ uses.
   item filters, latest, one item and its ancestors), `GenreRoutes`, `ShowRoutes` (seasons and episodes),
   `SimilarRoutes`, and the search and image routes. `BrowseCatalog` holds the titles, seasons and episodes they list,
   as Jellyfin items, and looks up one item (`ItemLookup`: found, missing, or TMDB unavailable). `GenreFiltering` and
-  `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes` (Resume and Next Up from the
-  viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds the filter and sort
-  vocabulary; `browse/search` holds `SearchRoutes` and search hints.
+  `ItemFiltering` apply what a list request asks for; `ItemImageUrl` finds an item's picture. `ContinueRoutes` (Resume
+  and Next Up from the viewer's progress) and `SuggestionsRoutes` are mounted on their own. `browse/query` holds
+  `ItemsQuery` (an `/Items` request, parsed once) and its filter and sort vocabulary; `browse/search` holds
+  `SearchRoutes` and search hints.
 - `userdata`: `UserDataRoutes`, favorites as My List and played marks.
 - `playback`: `PlaybackRoutes` and `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback
   to its stream. One release is held per title, so the probe, playback and seeks all hit the same one.

@@ -5,6 +5,7 @@ import nzbcast.jellyfin.FakeCore
 import nzbcast.jellyfin.ItemRef
 import nzbcast.jellyfin.browse.query.ItemFilter
 import nzbcast.jellyfin.browse.query.ItemSortBy
+import nzbcast.jellyfin.browse.query.ItemsQuery
 import nzbcast.jellyfin.browse.query.SortOrder
 import nzbcast.jellyfin.browse.search.SearchHintResult
 import nzbcast.jellyfin.browse.search.toSearchHint
@@ -342,10 +343,12 @@ class BrowseQueryTest {
             Genre(id = 878, name = "Science Fiction"),
         )
         val resolved = core.resolveGenreIds(
-            parent = ItemRef.Genre(16),
-            rawGenreIds = listOf("${ItemRef.Genre(28).id()}|${ItemRef.Genre(35).id()}"),
-            genreNames = listOf("science fiction", "Unknown"),
-            scope = MediaType.MOVIE,
+            ItemsQuery(
+                parent = ItemRef.Genre(16),
+                types = listOf(BaseItemKind.MOVIE),
+                genreIds = listOf(ItemRef.Genre(28).id(), "35"),
+                genreNames = listOf("science fiction", "Unknown"),
+            ),
         )
 
         assertEquals(

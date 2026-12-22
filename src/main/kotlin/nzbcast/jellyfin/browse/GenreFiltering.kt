@@ -2,6 +2,7 @@ package nzbcast.jellyfin.browse
 
 import nzbcast.api.NzbCore
 import nzbcast.jellyfin.ItemRef
+import nzbcast.jellyfin.browse.query.ItemsQuery
 import nzbcast.jellyfin.itemRef
 import nzbcast.jellyfin.items.types.BaseItemKind
 import nzbcast.shared.MediaType
@@ -18,27 +19,23 @@ internal fun genreScopeOf(
     else -> null
 }
 
-/** Resolves TMDB genre ids from a genre parent, `GenreIds` GUIDs/ints, and `Genres` names. */
-internal suspend fun NzbCore.resolveGenreIds(
-    parent: ItemRef?,
-    rawGenreIds: List<String>,
-    genreNames: List<String>,
-    scope: MediaType?,
-): List<Int> {
-    val fromParent = (parent as? ItemRef.Genre)?.tmdbId
+/** The TMDB ids of the genres [query] names: a genre as its parent, `GenreIds` GUIDs or numbers, and `Genres` names. */
+internal suspend fun NzbCore.resolveGenreIds(query: ItemsQuery): List<Int> {
+    val fromParent = (query.parent as? ItemRef.Genre)?.tmdbId
 
-    val fromIds = rawGenreIds
-        .flatMap { it.split('|') }
-        .map { it.trim() }
-        .mapNotNull { raw ->
-            (itemRef(raw) as? ItemRef.Genre)?.tmdbId ?: raw.toIntOrNull()
-        }
+    val fromIds = query.genreIds.mapNotNull { raw ->
+        (itemRef(raw) as? ItemRef.Genre)?.tmdbId ?: raw.toIntOrNull()
+    }
 
-    val fromNames = if (genreNames.isEmpty()) {
+    val fromNames = if (query.genreNames.isEmpty()) {
         emptyList()
     } else {
+        val scope = genreScopeOf(
+            parent = query.parent,
+            types = query.types,
+        )
         val known = genres(scope).orEmpty()
-        genreNames.mapNotNull { requested ->
+        query.genreNames.mapNotNull { requested ->
             known.firstOrNull { it.name.equals(requested, ignoreCase = true) }?.id
         }
     }
